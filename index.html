@@ -3,156 +3,251 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartTrack v7 - نظام الإرشاد والاعتماد النهائي</title>
+    <title>SmartTrack v7 - البوابة الإرشادية الشاملة</title>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #1e3a8a; --accent: #10b981; --bg: #f1f5f9; --card: #ffffff; }
-        * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
-        body { background: var(--bg); margin: 0; padding: 0; direction: rtl; }
+        :root { --primary: #1e3a8a; --primary-light: #3b82f6; --accent: #10b981; --bg: #f8fafc; --card: #ffffff; }
+        * { box-sizing: border-box; font-family: 'Tajawal', sans-serif; transition: all 0.2s ease; }
+        body { background: var(--bg); margin: 0; padding: 0; direction: rtl; color: #1e293b; }
 
-        /* Login Screen */
-        #login-screen { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); }
-        .login-card { background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 100%; max-width: 400px; text-align: center; }
+        /* Login */
+        #login-screen { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); z-index: 1000; position: fixed; width: 100%; top:0; }
+        .login-card { background: white; padding: 2.5rem; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 100%; max-width: 380px; text-align: center; }
 
         /* Layout */
-        .container { max-width: 1000px; margin: 0 auto; padding: 20px; display: none; }
-        header { background: var(--primary); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
-        .card { background: white; padding: 20px; border-radius: 15px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        header { background: var(--primary); color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .sidebar { background: white; height: calc(100vh - 60px); width: 220px; position: fixed; right: 0; border-left: 1px solid #e2e8f0; padding: 20px 10px; display: none; }
+        .main-content { margin-right: 220px; padding: 25px; display: none; }
+        @media (max-width: 768px) { .sidebar { display: none; } .main-content { margin-right: 0; } }
 
-        /* UI Elements */
-        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
-        .btn { background: var(--primary); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; transition: 0.3s; }
-        .btn:hover { opacity: 0.9; }
-        .btn-success { background: var(--accent); }
-        .badge { padding: 5px 12px; border-radius: 15px; font-size: 12px; font-weight: bold; }
-        .status-pending { background: #fef9c3; color: #854d0e; }
-        .status-approved { background: #dcfce7; color: #166534; }
+        /* Navigation */
+        .nav-item { padding: 12px 15px; border-radius: 8px; margin-bottom: 5px; cursor: pointer; color: #64748b; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+        .nav-item:hover, .nav-item.active { background: #eff6ff; color: var(--primary); }
 
-        /* Signature Area */
-        .signature-box { border: 2px dashed var(--primary); padding: 20px; border-radius: 10px; background: #f8fafc; text-align: center; margin-top: 15px; }
+        /* Cards & Components */
+        .card { background: white; padding: 20px; border-radius: 16px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.06); border: 1px solid #f1f5f9; }
+        .card-header { font-size: 1.1rem; font-weight: 700; margin-bottom: 15px; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-item { background: #f8fafc; padding: 15px; border-radius: 12px; text-align: center; border: 1px solid #edf2f7; }
+        .stat-val { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.8rem; color: #64748b; margin-top: 4px; }
+
+        .btn { padding: 10px 18px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { border: 1px solid #e2e8f0; background: white; color: #64748b; }
+        .btn-danger { background: #ef4444; color: white; }
+
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+        .badge-pending { background: #fef9c3; color: #854d0e; }
+        .badge-success { background: #dcfce7; color: #166534; }
+
+        .university-card { display: flex; gap: 15px; align-items: center; padding: 12px; border: 1px solid #f1f5f9; border-radius: 12px; margin-bottom: 10px; }
+        .uni-logo { width: 50px; height: 50px; background: #eee; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 10px; text-align: center; }
     </style>
 </head>
 <body>
 
-    <!-- ================= 1. LOGIN SCREEN ================= -->
+    <!-- ================= LOGIN SCREEN ================= -->
     <div id="login-screen">
         <div class="login-card">
-            <h2 style="color: var(--primary); margin-bottom: 5px;">SmartTrack v7</h2>
-            <p style="color: #666; font-size: 14px; margin-bottom: 20px;">تسجيل دخول الطلاب والمرشدين</p>
-            <input type="text" id="userId" placeholder="الرقم الأكاديمي">
-            <input type="password" id="userPass" placeholder="كلمة السر">
-            <button class="btn" onclick="login()">دخول النظام</button>
-            <p style="font-size: 12px; color: #999; margin-top: 15px;">تجربة: 2024001 / A123</p>
+            <h1 style="color: var(--primary); margin: 0 0 5px 0; font-size: 24px;">SmartTrack v7</h1>
+            <p style="color: #64748b; font-size: 14px; margin-bottom: 25px;">بوابة الإرشاد الأكاديمي الرقمية</p>
+            <input type="text" id="loginId" placeholder="الرقم الأكاديمي" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 10px; outline: none;">
+            <input type="password" id="loginPass" placeholder="كلمة السر" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-bottom: 20px; outline: none;">
+            <button class="btn btn-primary" style="width: 100%;" onclick="handleLogin()">دخول النظام</button>
+            <p style="font-size: 11px; color: #94a3b8; margin-top: 15px;">طالب: 2024001 / A123 | مرشد: advisor / admin</p>
         </div>
     </div>
 
-    <!-- ================= 2. MAIN APP CONTENT ================= -->
-    <header id="appHeader" style="display: none;">
-        <div style="font-weight: bold;">مرحباً: <span id="displayName">...</span></div>
-        <button onclick="logout()" style="background:none; border:1px solid white; color:white; padding:5px 10px; border-radius:5px; cursor:pointer;">خروج</button>
+    <!-- ================= APP HEADER ================= -->
+    <header id="app-header" style="display: none;">
+        <div style="font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px;">
+            <span style="background: white; color: var(--primary); padding: 2px 8px; border-radius: 6px; font-size: 12px;">v7</span>
+            SmartTrack
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span style="font-size: 14px;" id="userDisplayName">...</span>
+            <button class="btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="logout()">خروج</button>
+        </div>
     </header>
 
-    <div id="student-container" class="container">
-        <div class="card">
-            <h3>🤖 محلل المسار الذكي</h3>
-            <p>بناءً على درجاتك المرفوعة من الإدارة، الذكاء الاصطناعي يقترح لك:</p>
-            <div style="background: #eff6ff; padding: 15px; border-radius: 10px; border-right: 5px solid var(--primary);">
-                <strong id="ai-recommendation">المسار العلمي (المتقدم)</strong>
-                <p id="ai-reason" style="font-size: 13px; margin-top: 5px;">نظراً لتفوقك في مادة الرياضيات (92.5%).</p>
-            </div>
-            <button class="btn btn-success" style="margin-top: 15px;" id="sendToAdvisorBtn" onclick="sendRequest()">إرسال طلب الاختيار للمرشد الأكاديمي</button>
-        </div>
+    <!-- ================= SIDEBAR ================= -->
+    <div class="sidebar" id="app-sidebar">
+        <div class="nav-item active" onclick="showSection('student-dash')">🏠 لوحة المعلومات</div>
+        <div class="nav-item" onclick="showSection('academic-info')">📊 درجاتي وتحليلي</div>
+        <div class="nav-item" onclick="showSection('uni-info')">🎓 كليات قطر</div>
+        <div class="nav-item" onclick="showSection('advisor-chat')">🤖 المساعد الذكي</div>
+    </div>
 
-        <div class="card" id="finalStepCard" style="display: none;">
-            <h3>✍️ مرحلة التوقيع والاعتماد النهائي</h3>
-            <p style="color: #059669;">تمت موافقة المرشد! يرجى تحميل استمارة المسار، توقيعها، ثم إعادة رفعها.</p>
-            <div class="signature-box">
-                <button class="btn" onclick="alert('جاري تحميل استمارة المسار الأكاديمي (PDF)...')">⬇️ تحميل ورقة الاعتماد</button>
-                <div style="margin-top: 15px;">
-                    <label style="font-size: 13px; display: block; margin-bottom: 5px;">ارفع الصورة الموقعة (Scan):</label>
-                    <input type="file" onchange="finishFinal()">
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="main-content" id="app-main">
+
+        <!-- Section: Dashboard -->
+        <div id="student-dash" class="section">
+            <div class="card" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border: none;">
+                <h2 style="margin: 0 0 10px 0;">أهلاً بك، <span id="welcomeName">...</span></h2>
+                <p style="font-size: 14px; opacity: 0.9; margin: 0;">اكتشف مسارك الأكاديمي المستقبلي بناءً على تحليلات الذكاء الاصطناعي الشاملة.</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-val">92.5%</div>
+                    <div class="stat-label">المعدل العام</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val">96%</div>
+                    <div class="stat-label">توافق المسار العلمي</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-val" id="currentStatusBadge">-</div>
+                    <div class="stat-label">حالة الطلب</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">🚀 توصية المسار الحالية</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h3 style="margin: 0; color: #1e293b;">المسار العلمي (المتقدم)</h3>
+                        <p style="font-size: 13px; color: #64748b; margin-top: 5px;">بناءً على تفوقك في الرياضيات والعلوم والقدرة التحليلية.</p>
+                    </div>
+                    <div id="actionArea">
+                        <button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="signature-area" style="display: none;">
+                <div class="card" style="background: #ecfdf5; border: 1px solid #a7f3d0;">
+                    <div class="card-header" style="color: #065f46;">✍️ الاعتماد النهائي والتوقيع</div>
+                    <p style="font-size: 13px; color: #065f46;">وافق المرشد! يرجى تحميل الاستمارة ورفعها موقعة.</p>
+                    <button class="btn btn-primary" onclick="alert('جاري التحميل...')">⬇️ تحميل الاستمارة</button>
+                    <input type="file" style="margin-top: 15px;" onchange="alert('تم رفع التوقيع! تم الاعتماد النهائي.')">
                 </div>
             </div>
         </div>
-    </div>
 
-    <div id="advisor-container" class="container">
-        <div class="card">
-            <h3>📋 طلبات المسارات الواردة</h3>
-            <table width="100%" style="text-align: right; border-collapse: collapse;">
-                <thead>
+        <!-- Section: University Info -->
+        <div id="uni-info" class="section" style="display: none;">
+            <div class="card-header">🎓 كليات متاحة لمسارك (جامعة قطر)</div>
+            <div class="university-card">
+                <div class="uni-logo">كلية<br>الهندسة</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 700;">كلية الهندسة</div>
+                    <div style="font-size: 12px; color: #64748b;">تتطلب المسار العلمي (متقدم) | معدل ≥ 85%</div>
+                </div>
+                <button class="btn btn-outline" style="padding: 4px 8px; font-size: 11px;">عرض الشروط</button>
+            </div>
+            <div class="university-card">
+                <div class="uni-logo">كلية<br>الطب</div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 700;">كلية الطب</div>
+                    <div style="font-size: 12px; color: #64748b;">تتطلب المسار العلمي (متقدم) | معدل ≥ 90%</div>
+                </div>
+                <button class="btn btn-outline" style="padding: 4px 8px; font-size: 11px;">عرض الشروط</button>
+            </div>
+        </div>
+
+        <!-- Section: Advisor Interface -->
+        <div id="advisor-view" class="section" style="display: none;">
+            <div class="card">
+                <div class="card-header">👥 مراجعة طلبات الطلاب</div>
+                <table width="100%" style="text-align: right; border-collapse: collapse;">
                     <tr style="border-bottom: 1px solid #eee;">
                         <th style="padding: 10px;">الطالب</th>
-                        <th>المسار المطلوب</th>
+                        <th>المسار</th>
                         <th>الحالة</th>
                         <th>الإجراء</th>
                     </tr>
-                </thead>
-                <tbody id="advisorTable">
-                    <tr>
-                        <td style="padding: 10px;">أحمد الكبيسي</td>
-                        <td>العلمي</td>
-                        <td><span class="badge status-pending">طلب جديد</span></td>
-                        <td><button onclick="approveByAdvisor(this)" style="padding: 5px 10px; cursor: pointer;">موافقة</button></td>
-                    </tr>
-                </tbody>
-            </table>
+                    <tbody id="advisorTable">
+                        <tr>
+                            <td style="padding: 10px;">أحمد الكبيسي</td>
+                            <td>العلمي</td>
+                            <td><span class="badge badge-pending">جديد</span></td>
+                            <td><button onclick="approveRequest(this)" style="padding: 4px 10px; cursor: pointer;">موافقة</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
     <script>
         const users = {
-            "2024001": { name: "أحمد محمد الكبيسي", pass: "A123", role: "student" },
-            "advisor": { name: "المرشد الأكاديمي", pass: "admin", role: "advisor" }
+            "2024001": { name: "أحمد محمد الكبيسي", role: "student", pass: "A123" },
+            "advisor": { name: "المرشد الأكاديمي", role: "advisor", pass: "admin" }
         };
 
-        function login() {
-            const id = document.getElementById('userId').value;
-            const pass = document.getElementById('userPass').value;
+        let currentUser = null;
+
+        function handleLogin() {
+            const id = document.getElementById('loginId').value;
+            const pass = document.getElementById('loginPass').value;
 
             if (users[id] && users[id].pass === pass) {
+                currentUser = users[id];
                 document.getElementById('login-screen').style.display = 'none';
-                document.getElementById('appHeader').style.display = 'flex';
-                document.getElementById('displayName').innerText = users[id].name;
+                document.getElementById('app-header').style.display = 'flex';
+                document.getElementById('app-main').style.display = 'block';
+                document.getElementById('userDisplayName').innerText = currentUser.name;
+                document.getElementById('welcomeName').innerText = currentUser.name;
 
-                if (users[id].role === 'student') {
-                    document.getElementById('student-container').style.display = 'block';
+                if (currentUser.role === 'student') {
+                    document.getElementById('app-sidebar').style.display = 'block';
+                    updateStatusDisplay();
                 } else {
-                    document.getElementById('advisor-container').style.display = 'block';
+                    showSection('advisor-view');
                 }
+            } else { alert('خطأ في البيانات!'); }
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+            document.getElementById(id).style.display = 'block';
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function updateStatusDisplay() {
+            const status = localStorage.getItem('track_status') || 'لم يتم البدء';
+            document.getElementById('currentStatusBadge').innerText = status;
+
+            const actionArea = document.getElementById('actionArea');
+            if (status === 'قيد الانتظار') {
+                actionArea.innerHTML = `
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <span class="badge badge-pending">طلبك قيد المراجعة...</span>
+                        <button class="btn btn-outline" style="color: #ef4444; border-color: #fecaca;" onclick="cancelRequest()">تراجع عن الطلب</button>
+                    </div>`;
+            } else if (status === 'بانتظار التوقيع') {
+                actionArea.innerHTML = `<span class="badge badge-success">تمت الموافقة!</span>`;
+                document.getElementById('signature-area').style.display = 'block';
             } else {
-                alert('الرقم الأكاديمي أو كلمة السر غير صحيحة!');
+                actionArea.innerHTML = `<button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>`;
             }
+        }
+
+        function sendToAdvisor() {
+            localStorage.setItem('track_status', 'قيد الانتظار');
+            updateStatusDisplay();
+            alert('تم إرسال طلبك بنجاح للمرشد الأكاديمي.');
+        }
+
+        function cancelRequest() {
+            if(confirm('هل أنت متأكد من رغبتك في التراجع عن طلبك الحالي وتعديل خياراتك؟')) {
+                localStorage.setItem('track_status', 'لم يتم البدء');
+                updateStatusDisplay();
+            }
+        }
+
+        function approveRequest(btn) {
+            localStorage.setItem('track_status', 'بانتظار التوقيع');
+            alert('تمت الموافقة على طلب الطالب.');
+            btn.parentElement.innerHTML = '✅ تم';
         }
 
         function logout() { location.reload(); }
-
-        function sendRequest() {
-            alert('تم إرسال الطلب للمرشد بنجاح. يرجى انتظار الموافقة.');
-            document.getElementById('sendToAdvisorBtn').innerText = 'قيد الانتظار...';
-            document.getElementById('sendToAdvisorBtn').disabled = true;
-            // المحاكاة: سيوافق المرشد بعد قليل
-            localStorage.setItem('requestStatus', 'pending');
-        }
-
-        function approveByAdvisor(btn) {
-            alert('تم إرسال موافقة المرشد وطلب التوقيع من الطالب.');
-            localStorage.setItem('requestStatus', 'approved');
-            btn.parentElement.innerHTML = '<span class="badge status-approved">تم إرسال الورقة</span>';
-        }
-
-        // محاكاة لظهور ورقة التوقيع عند الطالب إذا تمت الموافقة
-        setInterval(() => {
-            if(localStorage.getItem('requestStatus') === 'approved' && document.getElementById('student-container').style.display === 'block') {
-                document.getElementById('finalStepCard').style.display = 'block';
-            }
-        }, 2000);
-
-        function finishFinal() {
-            alert('✅ تم رفع التوقيع بنجاح. اكتمل الاعتماد النهائي للمسار الدراسي!');
-            localStorage.removeItem('requestStatus');
-            document.getElementById('finalStepCard').innerHTML = '<h3 style="color:green;">✅ اكتمل الاعتماد النهائي للمسار!</h3>';
-        }
     </script>
 </body>
 </html>
