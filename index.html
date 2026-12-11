@@ -179,7 +179,6 @@ function switchSec(id, btn) {
   window.scrollTo(0,0);
 }
 
-// الطالب يحجز موعد
 function studentSubmitBooking() {
   const t = document.getElementById('studentBookingInput').value;
   if (!t) { alert('اختر التاريخ والوقت أولاً!'); return; }
@@ -209,7 +208,6 @@ function refreshStudentState() {
   }
 }
 
-// المرشد يدير المواعيد
 function refreshAdvisorState() {
   const time = localStorage.getItem('st_book_time');
   const status = localStorage.getItem('st_book_status') || 'قيد الانتظار';
@@ -232,7 +230,7 @@ function advisorReschedule() {
     localStorage.setItem('st_book_status', 'مقترح موعد جديد ⚠️');
     localStorage.setItem('st_advisor_note', msg);
     refreshAdvisorState();
-    alert('✅ تم إرسال الموعد البديل والملاحظة للطالب.');
+    alert('✅ تم إرسال الموعد البديل للطالب.');
   }
 }
 </script>
