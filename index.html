@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة المسار الذكي (SmartTrack) - الإرشاد الأكاديمي المدعوم بالذكاء الاصطناعي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --accent: #10b981;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        body { background: var(--bg-color); color: var(--text-main); line-height: 1.6; }
+
+        /* Navbar */
+        header { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.25rem; color: var(--primary); }
+        .logo span { background: var(--primary); color: white; padding: 4px 10px; border-radius: 8px; font-size: 0.9rem; }
+
+        .role-switcher { display: flex; gap: 8px; background: #f1f5f9; padding: 4px; border-radius: 8px; }
+        .role-btn { border: none; background: transparent; padding: 6px 14px; border-radius: 6px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+        .role-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+
+        /* Main Container */
+        .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+
+        /* Role Views */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Cards */
+        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); }
+        .card-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+
+        /* AI Central Hub */
+        .ai-banner { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; border-radius: var(--radius); padding: 2rem; margin-bottom: 1.5rem; position: relative; overflow: hidden; }
+        .ai-banner h2 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+        .ai-banner p { opacity: 0.9; max-width: 700px; margin-bottom: 1.5rem; }
+        .ai-badge { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; display: inline-block; margin-bottom: 1rem; }
+
+        /* Forms & Inputs */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: 500; font-size: 0.9rem; color: var(--text-main); }
+        input, select, textarea { padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; outline: none; transition: border 0.2s; }
+        input:focus, select:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+        button.btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        button.btn:hover { background: #1e40af; }
+        button.btn-accent { background: var(--accent); }
+        button.btn-accent:hover { background: #059669; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 12px; text-align: right; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+        th { background: #f8fafc; font-weight: 600; color: var(--text-secondary); }
+
+        /* Track Results Box */
+        .track-result-card { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius); padding: 1.5rem; margin-top: 1.5rem; }
+        .track-title { font-size: 1.4rem; font-weight: 700; color: #166534; margin-bottom: 0.5rem; }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-card { background: white; padding: 1.2rem; border-radius: var(--radius); border: 1px solid var(--border); text-align: center; }
+        .stat-number { font-size: 1.8rem; font-weight: 700; color: var(--primary); margin-top: 5px; }
+
+        .flex-row { display: flex; justify-content: space-between; align-items: center; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef9c3; color: #854d0e; }
+
+        .chat-box { height: 300px; border: 1px solid var(--border); border-radius: 8px; padding: 1rem; overflow-y: auto; background: #fafafa; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 10px; }
+        .chat-msg { padding: 10px 14px; border-radius: 8px; max-width: 80%; }
+        .chat-msg.user { background: var(--primary); color: white; align-self: flex-end; }
+        .chat-msg.ai { background: white; border: 1px solid var(--border); align-self: flex-start; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            SmartTrack <span>الذكاء الاصطناعي للإرشاد الأكاديمي</span>
+        </div>
+        <div class="role-switcher">
+            <button class="role-btn active" onclick="switchRole('student')">البوابة الطلابية</button>
+            <button class="role-btn" onclick="switchRole('advisor')">لوحة المرشد الأكاديمي</button>
+            <button class="role-btn" onclick="switchRole('admin')">لوحة إدارة النظام</button>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <!-- ================= STUDENT VIEW ================= -->
+        <div id="student-view" class="view active">
+            <div class="ai-banner">
+                <span class="ai-badge">محرك التنبؤ والتحليل الذكي v6.0</span>
+                <h2>مرحباً بك في نظام اختيار المسار الدراسي الذكي</h2>
+                <p>يقوم الذكاء الاصطناعي بتحليل درجاتك الأكاديمية، ميولك الشخصية، ومهاراتك في البحث العلمي والتفكير النقدي لترشيح المسار الثانوي الأنسب لمستقبلك الجامعي والمهني في دولة قطر.</p>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                    إدخال الدرجات والبيانات الأكاديمية (الصف العاشر)
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>الرقم الاكاديمي / اسم الطالب</label>
+                        <input type="text" id="studentName" placeholder="أدخل اسمك أو رقمك الأكاديمي" value="أحمد محمد الكبيسي">
+                    </div>
+                    <div class="form-group">
+                        <label>معدل الرياضيات (%)</label>
+                        <input type="number" id="mathGrade" value="92" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>معدل العلوم / الفيزياء / الكيمياء (%)</label>
+                        <input type="number" id="scienceGrade" value="95" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>معدل اللغة الإنجليزية (%)</label>
+                        <input type="number" id="englishGrade" value="88" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>معدل اللغة العربية (%)</label>
+                        <input type="number" id="arabicGrade" value="90" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>الميل المهني والاهتمامات الرئيسية</label>
+                        <select id="studentInterest">
+                            <option value="engineering">الهندسة والتقنية والتكنولوجيا</option>
+                            <option value="medical">الطب والعلوم الحيوية</option>
+                            <option value="business">العلوم الإدارية والاقتصادية</option>
+                            <option value="humanities">العلوم الإنسانية والقانون</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-accent" onclick="runAIPrediction()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    تشغيل التحليل والتنبؤ الذكي بالمسار
+                </button>
+            </div>
+
+            <div id="aiResultSection" style="display: none;">
+                <div class="card track-result-card">
+                    <div class="track-title" id="recommendedTrackTitle">المسار المرشح: المسار العلمي (المتقدم)</div>
+                    <p id="recommendedTrackReason" style="margin-bottom: 1rem; color: #166534;">بناءً على تفوقك الواضح في الرياضيات (92%) والعلوم (95%) وميلك نحو الهندسة والتقنية، فإن الذكاء الاصطناعي يوصي بشدة بالمسار العلمي لتناسبه التام مع كليات الهندسة والذكاء الاصطناعي بجامعة قطر.</p>
+                    <div style="display: flex; gap: 1rem; align-items: center;">
+                        <span class="badge badge-success">نسبة التوافق: 96%</span>
+                        <button class="btn" onclick="submitToAdvisor()">اعتماد الطلب وإرساله إلى المرشد الأكاديمي</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Advisor Chatbot -->
+            <div class="card">
+                <div class="card-title">المساعد الذكي للإرشاد الأكاديمي (AI Advisor)</div>
+                <div class="chat-box" id="chatBox">
+                    <div class="chat-msg ai">مرحباً أحمد! أنا مساعد الذكاء الاصطناعي للإرشاد الأكاديمي. هل لديك أي استفسار حول المسار العلمي أو متطلبات القبول الجامعي في دولة قطر؟</div>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="chatInput" placeholder="اكتب سؤالك هنا (مثلاً: ما هي التخصصات المتاحة للمسار العلمي؟)..." style="flex: 1;" onkeypress="if(event.key==='Enter') sendChatMessage()">
+                    <button class="btn" onclick="sendChatMessage()">إرسال</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ADVISOR VIEW ================= -->
+        <div id="advisor-view" class="view">
+            <div class="card">
+                <div class="card-title">لوحة متابعة ومراجعة المرشد الأكاديمي</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">مراجعة توصيات الذكاء الاصطناعي لطلاب الصف العاشر واعتماد المسارات الدراسية بناءً على المقابلات والمقررات.</p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>اسم الطالب</th>
+                            <th>المعدل العام</th>
+                            <th>المسار المقترح من AI</th>
+                            <th>نسبة التوافق</th>
+                            <th>حالة الاعتماد</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="advisorTableBody">
+                        <tr>
+                            <td>أحمد محمد الكبيسي</td>
+                            <td>91.5%</td>
+                            <td>المسار العلمي (المتقدم)</td>
+                            <td>96%</td>
+                            <td><span class="badge badge-warning">في انتظار المراجعة</span></td>
+                            <td>
+                                <button class="btn" style="padding: 4px 10px; font-size: 0.85rem;" onclick="approveStudent('أحمد محمد الكبيسي')">اعتماد المسار</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>فاطمة أحمد المهندي</td>
+                            <td>94.2%</td>
+                            <td>مسار الطب والعلوم الحيوية</td>
+                            <td>98%</td>
+                            <td><span class="badge badge-success">معتمد</span></td>
+                            <td>
+                                <button class="btn btn-accent" style="padding: 4px 10px; font-size: 0.85rem;" disabled>تم الاعتماد</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>راشد سعيد المري</td>
+                            <td>82.0%</td>
+                            <td>المسار التكنولوجي</td>
+                            <td>85%</td>
+                            <td><span class="badge badge-warning">في انتظار المراجعة</span></td>
+                            <td>
+                                <button class="btn" style="padding: 4px 10px; font-size: 0.85rem;" onclick="approveStudent('راشد سعيد المري')">اعتماد المسار</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ================= ADMIN VIEW ================= -->
+        <div id="admin-view" class="view">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div>إجمالي طلاب الصف العاشر</div>
+                    <div class="stat-number">142</div>
+                </div>
+                <div class="stat-card">
+                    <div>الطلاب الذين أتموا اختيار المسار</div>
+                    <div class="stat-number">128</div>
+                </div>
+                <div class="stat-card">
+                    <div>نسبة دقة توقعات الذكاء الاصطناعي</div>
+                    <div class="stat-number">94.8%</div>
+                </div>
+                <div class="stat-card">
+                    <div>المسارات المعتمدة نهائياً</div>
+                    <div class="stat-number">115</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">إدارة البيانات ورفع كشوف الطلاب والدرجات (Admin Panel)</div>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem;">تقوم الإدارة برفع ملفات بيانات الطلاب والدرجات (CSV / Excel) لتهيئة النظام وتوزيع الطلاب على المرشدين الأكاديميين.</p>
+
+                <div style="border: 2px dashed var(--border); padding: 2rem; text-align: center; border-radius: var(--radius); margin-bottom: 1.5rem; background: #fafafa;">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-secondary)" stroke-width="2" style="margin-bottom: 10px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <p style="font-weight: 500; margin-bottom: 5px;">اسحب وأفقط ملف كشوف درجات طلاب الصف العاشر هنا</p>
+                    <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 15px;">يدعم ملفات CSV, Excel (.xlsx)</p>
+                    <input type="file" id="bulkUpload" style="display: none;" onchange="handleFileUpload()">
+                    <button class="btn" onclick="document.getElementById('bulkUpload').click()">استعراض الملفات</button>
+                </div>
+
+                <div id="uploadStatus" style="font-weight: 500; color: var(--accent); margin-bottom: 1rem;"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function switchRole(role) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+
+            if(role === 'student') {
+                document.getElementById('student-view').classList.add('active');
+                event.target.classList.add('active');
+            } else if(role === 'advisor') {
+                document.getElementById('advisor-view').classList.add('active');
+                event.target.classList.add('active');
+            } else if(role === 'admin') {
+                document.getElementById('admin-view').classList.add('active');
+                event.target.classList.add('active');
+            }
+        }
+
+        function runAIPrediction() {
+            const math = parseFloat(document.getElementById('mathGrade').value) || 0;
+            const science = parseFloat(document.getElementById('scienceGrade').value) || 0;
+            const interest = document.getElementById('studentInterest').value;
+
+            let track = "المسار العلمي (المتقدم)";
+            let desc = "بناءً على تفوقك في الرياضيات والعلوم، يوصي الذكاء الاصطناعي بالمسار العلمي كخيار أول لتأهيلك لكليات الهندسة والطب.";
+
+            if (interest === 'business' || math < 80) {
+                track = "المسار الأدبي / التجاري";
+                desc = "بناءً على درجاتك وميولك نحو العلوم الإدارية والإنسانية، يوصي الذكاء الاصطناعي بالمسار الأدبي/الإداري.";
+            } else if (interest === 'medical' && science >= 90) {
+                track = "مسار العلوم الطبية الحيوية";
+                desc = "تحليلات الذكاء الاصطناعي تُظهر تفوقاً ممتازاً في العلوم يؤهلك لقطاع الطب والعلوم الصحية.";
+            }
+
+            document.getElementById('recommendedTrackTitle').innerText = "المسار المرشح: " + track;
+            document.getElementById('recommendedTrackReason').innerText = desc;
+            document.getElementById('aiResultSection').style.display = 'block';
+        }
+
+        function submitToAdvisor() {
+            alert('تم اعتماد الطلب وإرساله بنجاح إلى لوحة المرشد الأكاديمي للمراجعة النهائية!');
+        }
+
+        function approveStudent(name) {
+            alert('تم اعتماد مسار الطالب ' + name + ' بنجاح!');
+            event.target.parentElement.previousElementSibling.innerHTML = '<span class="badge badge-success">معتمد</span>';
+            event.target.disabled = true;
+            event.target.innerText = 'تم الاعتماد';
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const box = document.getElementById('chatBox');
+            if(!input.value.trim()) return;
+
+            const userText = input.value;
+            box.innerHTML += `<div class="chat-msg user">${userText}</div>`;
+            input.value = '';
+
+            setTimeout(() => {
+                let aiReply = "بناءً على تحليلي لبيانات الصف العاشر في دولة قطر، فإن المسار العلمي يتطلب معدلاً لا يقل عن 80% في الرياضيات والعلوم. هل تحب أن أستعرض لك شروط القبول في جامعة قطر؟";
+                if(userText.includes("تخصصات") || userText.includes("جامعة")) {
+                    aiReply = "أبرز التخصصات المتاحة للمسار العلمي في جامعة قطر تشمل: الهندسة، الطب، علوم الحاسب، والعلوم الحيوية. هل ترغب بمزيد من التفاصيل حول أي منها؟";
+                }
+                box.innerHTML += `<div class="chat-msg ai">${aiReply}</div>`;
+                box.scrollTop = box.scrollHeight;
+            }, 600);
+        }
+
+        function handleFileUpload() {
+            document.getElementById('uploadStatus').innerText = '✅ تم رفع كشوف درجات طلاب الصف العاشر بنجاح (142 طالباً) وتمت مزامنتهم مع لوحة المرشدين!';
+        }
+    </script>
+</body>
+</html>

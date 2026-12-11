@@ -1,0 +1,19 @@
+{
+  "short_name": "SmartTrack",
+  "name": "منصة الإرشاد الأكاديمي SmartTrack",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e3a8a'/><path d='M50 20L20 40l30 20 30-20-30-20zM20 60l30 20 30-20' fill='none' stroke='%23ffffff' stroke-width='6'/></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./smarttrack_v7_index.html",
+  "background_color": "#1e3a8a",
+  "theme_color": "#1e3a8a",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar"
+}
