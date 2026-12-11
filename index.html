@@ -66,13 +66,13 @@ th{background:#f8fafc;color:var(--muted)}
   <div style="font-weight:800">SmartTrack v7 - النظام الموحد</div>
   <div style="display:flex;gap:15px;align-items:center">
     <span id="headerUser" style="font-size:14px;font-weight:700"></span>
-    <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;padding:5px 12px;font-size:12px" onclick="location.reload()">تسجيل الخروج</button>
+    <button class="btn" style="background:rgba(255,255,255,0.2);color:#fff;padding:5px 12px;font-size:12px" onclick="logout()">تسجيل الخروج</button>
   </div>
 </header>
 
 <div class="app-layout">
-  <!-- القائمة الجانبية -->
-  <nav class="sidebar" id="sidebar">
+  <!-- القائمة الجانبية للطالب -->
+  <nav class="sidebar" id="studentSidebar">
     <button class="nav-btn active" onclick="switchSec('dash', this)">🏠 لوحة المعلومات</button>
     <button class="nav-btn" onclick="switchSec('grades', this)">📊 درجاتي وتحليلي</button>
     <button class="nav-btn" onclick="switchSec('unis', this)">🎓 كليات قطر</button>
@@ -82,8 +82,8 @@ th{background:#f8fafc;color:var(--muted)}
   <!-- المحتوى الرئيسي -->
   <main class="main-area">
 
-    <!-- طالب -->
-    <div id="sec-dash" class="section active">
+    <!-- ================= 1. فضاء الطالب ================= -->
+    <div id="sec-dash" class="section">
       <div class="card" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border:none">
         <h2 style="margin-bottom:4px">مرحباً، أحمد الكبيسي</h2>
         <p style="opacity:0.9;font-size:14px">نظام الإرشاد الأكاديمي الذكي للصف العاشر.</p>
@@ -117,16 +117,21 @@ th{background:#f8fafc;color:var(--muted)}
       </div>
     </div>
 
-    <!-- مرشد -->
+    <!-- ================= 2. لوحة المرشد الأكاديمي ================= -->
     <div id="sec-advisor" class="section">
+      <div class="card" style="background:linear-gradient(135deg,#065f46,#10b981);color:#fff;border:none">
+        <h2 style="margin-bottom:4px">👨‍🏫 لوحة المرشد الأكاديمي</h2>
+        <p style="opacity:0.95;font-size:14px">إدارة مواعيد جلسات الإرشاد وطلبات الطلاب.</p>
+      </div>
+
       <div class="card">
-        <div class="card-title">👨‍🏫 لوحة المرشد الأكاديمي - إدارة المواعيد والطلبات</div>
+        <div class="card-title">📅 طلبات المواعيد المحجوزة من الطلاب</div>
         <table>
-          <thead><tr><th>الطالب</th><th>الموعد المحجوز</th><th>حالة الموعد</th><th>الإجراءات</th></tr></thead>
+          <thead><tr><th>الطالب</th><th>الموعد المقترح</th><th>الحالة الحالية</th><th>الإجراءات</th></tr></thead>
           <tbody>
             <tr>
               <td>أحمد الكبيسي</td>
-              <td id="advDisplayTime">---</td>
+              <td id="advDisplayTime">لم يحدد موعد بعد</td>
               <td><span id="advDisplayBadge" class="badge badge-pending">قيد الانتظار</span></td>
               <td>
                 <button class="btn btn-success" style="padding:6px 12px;font-size:13px" onclick="advisorAction('مؤكد ✅')">تأكيد الموعد</button>
@@ -138,9 +143,16 @@ th{background:#f8fafc;color:var(--muted)}
       </div>
     </div>
 
-    <!-- إدارة -->
+    <!-- ================= 3. لوحة الإدارة ================= -->
     <div id="sec-admin" class="section">
-      <div class="card"><div class="card-title">⚙️ لوحة الإدارة</div><p>إدارة درجات وكشوف طلاب الصف العاشر.</p></div>
+      <div class="card" style="background:linear-gradient(135deg,#312e81,#4f46e5);color:#fff;border:none">
+        <h2 style="margin-bottom:4px">⚙️ لوحة الإدارة المدرسية</h2>
+        <p style="opacity:0.95;font-size:14px">إدارة بيانات كشوف درجات طلاب الصف العاشر.</p>
+      </div>
+      <div class="card">
+        <div class="card-title">📁 رفع كشوف الدرجات (CSV / Excel)</div>
+        <button class="btn btn-primary" onclick="alert('✅ تم استيراد كشوف درجات 142 طالباً بنجاح ومزامنتهم مع المرشدين!')">استيراد كشف الدرجات</button>
+      </div>
     </div>
 
   </main>
@@ -177,6 +189,10 @@ function switchSec(id, btn) {
     btn.classList.add('active');
   }
   window.scrollTo(0,0);
+}
+
+function logout() {
+  location.reload();
 }
 
 function studentSubmitBooking() {
@@ -230,7 +246,7 @@ function advisorReschedule() {
     localStorage.setItem('st_book_status', 'مقترح موعد جديد ⚠️');
     localStorage.setItem('st_advisor_note', msg);
     refreshAdvisorState();
-    alert('✅ تم إرسال الموعد البديل للطالب.');
+    alert('✅ تم إرسال الموعد البديل والطالب سيصله الإشعار فوراً.');
   }
 }
 </script>
