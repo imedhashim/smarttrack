@@ -2,21 +2,23 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>SmartTrack v7 - الإرشاد الأكاديمي</title>
+<title>SmartTrack v7 - النظام الإداري</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{--primary:#1e3a8a;--bg:#f8fafc;--border:#e2e8f0;--success:#10b981;--danger:#ef4444}
-body{background:var(--bg);margin:0;font-family:'Tajawal',sans-serif}
+:root{--primary:#1e3a8a;--bg:#f8fafc;--border:#e2e8f0}
+*{box-sizing:border-box;font-family:'Tajawal',sans-serif}
+body{background:var(--bg);margin:0}
 #login-page{position:fixed;inset:0;background:linear-gradient(135deg,#1e3a8a,#1e40af);display:flex;align-items:center;justify-content:center;z-index:9999}
-.login-box{background:#fff;padding:2.5rem;border-radius:24px;width:350px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
-header{background:var(--primary);color:#fff;padding:12px 20px;display:none;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
-.sidebar{background:#fff;width:240px;height:calc(100vh - 52px);position:fixed;right:0;top:52px;border-left:1px solid var(--border);padding:20px;display:none}
-.main{margin-right:240px;padding:25px;display:none}
-.card{background:#fff;border-radius:16px;padding:20px;margin-bottom:20px;border:1px solid var(--border)}
-.btn{padding:10px 15px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
-.badge{padding:4px 10px;border-radius:15px;font-size:12px;font-weight:700}
+.login-box{background:#fff;padding:2rem;border-radius:20px;width:350px;text-align:center}
+header{background:var(--primary);color:#fff;padding:12px 20px;display:none;justify-content:space-between;align-items:center}
+.sidebar{background:#fff;width:220px;height:calc(100vh - 52px);position:fixed;right:0;top:52px;border-left:1px solid var(--border);padding:20px;display:none}
+.main{margin-right:220px;padding:25px;display:none}
+.card{background:#fff;border-radius:15px;padding:20px;margin-bottom:20px;border:1px solid var(--border)}
+.btn{padding:10px;border-radius:8px;border:none;cursor:pointer;font-weight:700;width:100%}
+.btn-primary{background:var(--primary);color:#fff}
 table{width:100%;border-collapse:collapse;margin-top:10px}
-th,td{padding:12px;border-bottom:1px solid var(--border);text-align:right}
+th,td{padding:10px;border-bottom:1px solid #eee;text-align:right}
+.section{display:none} .section.active{display:block}
 </style>
 </head>
 <body>
@@ -24,58 +26,93 @@ th,td{padding:12px;border-bottom:1px solid var(--border);text-align:right}
 <div id="login-page">
   <div class="login-box">
     <h1>SmartTrack v7</h1>
-    <button class="btn" style="background:#2563eb;color:#fff;width:100%" onclick="login('student')">دخول كطالب</button>
-    <button class="btn" style="background:#10b981;color:#fff;width:100%;margin-top:10px" onclick="login('advisor')">دخول كمرشد</button>
+    <input id="idInp" placeholder="الرقم الأكاديمي" style="width:100%;padding:10px;margin-bottom:10px">
+    <input id="passInp" type="password" placeholder="كلمة السر" style="width:100%;padding:10px;margin-bottom:20px">
+    <button class="btn btn-primary" onclick="handleLogin()">دخول</button>
+    <p style="font-size:12px;margin-top:15px">مدير: admin / admin123</p>
   </div>
 </div>
 
-<header id="app-header">
-  <div>SmartTrack v7</div>
-  <button onclick="location.reload()" style="background:none;border:1px solid #fff;color:#fff;padding:4px 10px;border-radius:5px;cursor:pointer">خروج</button>
-</header>
+<header id="app-header"><div>SmartTrack v7</div><button onclick="location.reload()">خروج</button></header>
 
 <nav id="sidebar" class="sidebar">
-  <div class="nav-item" style="cursor:pointer" onclick="switchSection('dash')">🏠 لوحة المعلومات</div>
-  <div class="nav-item" style="cursor:pointer" onclick="switchSection('book')">📅 حجز جلسة</div>
+  <div class="nav-item" onclick="switchTab('admin', this)">⚙️ لوحة الإدارة</div>
+  <div class="nav-item" onclick="switchTab('dash', this)">🏠 فضاء الطالب</div>
 </nav>
 
 <div id="main-content" class="main">
-  <!-- الطالب -->
-  <div id="sec-dash" class="section">
-    <div class="card"><h3>حالة طلبك: <span id="sVal">لم يبدأ</span></h3><div id="stuNotify" style="background:#fef3c7;padding:10px;border-radius:8px;display:none"></div></div>
-    <div id="advDash" class="card" style="display:none">
-      <h3>👨‍🏫 لوحة المرشد</h3>
+  <div id="sec-admin" class="section">
+    <div class="card">
+      <h3>إضافة طالب جديد</h3>
+      <input id="aName" placeholder="اسم الطالب" style="width:100%;padding:8px;margin-bottom:5px">
+      <input id="aId" placeholder="الرقم الأكاديمي" style="width:100%;padding:8px;margin-bottom:5px">
+      <input id="aPass" placeholder="كلمة السر" style="width:100%;padding:8px;margin-bottom:5px">
+      <button class="btn btn-primary" onclick="addStudent()">حفظ الطالب</button>
+    </div>
+    <div class="card">
+      <h3>قائمة الطلاب</h3>
       <table>
-        <tr><th>الطالب</th><th>الموعد المقترح</th><th>الحالة</th><th>الإجراء</th></tr>
-        <tr><td>أحمد الكبيسي</td><td id="tVal">---</td><td><span id="bStatus" class="badge">قيد الانتظار</span></td><td>
-          <button class="btn" style="background:green;color:#fff" onclick="appAdv()">تأكيد</button>
-          <button class="btn" style="background:red;color:#fff" onclick="rejAdv()">اقتراح وقت آخر</button>
-        </td></tr>
+        <thead><tr><th>الاسم</th><th>ID</th><th>كلمة السر</th></tr></thead>
+        <tbody id="studentList"></tbody>
       </table>
     </div>
   </div>
 
-  <div id="sec-book" class="section">
-    <div class="card"><h3>حجز جلسة</h3><input type="datetime-local" id="newTime"><button class="btn btn-primary" onclick="book()">إرسال للمرشد</button></div>
+  <div id="sec-dash" class="section">
+    <div class="card"><h3>مرحباً <span id="hiName"></span></h3><p>أنت الآن في فضاء الطالب الخاص بك.</p></div>
   </div>
 </div>
 
 <script>
-var role = '';
-function login(r){ role = r; document.getElementById('login-page').style.display='none'; document.getElementById('app-header').style.display='flex'; document.getElementById('main-content').style.display='block'; if(r=='student') document.getElementById('sidebar').style.display='block'; switchSection('dash'); refresh(); }
-function switchSection(id){ document.querySelectorAll('.section').forEach(s=>s.style.display='none'); document.getElementById('sec-'+id).style.display='block'; if(id=='dash'&&role=='advisor') document.getElementById('advDash').style.display='block'; }
-function book(){ localStorage.setItem('time', document.getElementById('newTime').value); localStorage.setItem('bStatus', 'قيد الانتظار'); alert('تم طلب الحجز!'); refresh(); }
-function refresh(){
-  var st = localStorage.getItem('bStatus') || 'لا يوجد';
-  var t = localStorage.getItem('time') || '---';
-  document.getElementById('sVal').innerText = st;
-  document.getElementById('tVal').innerText = t;
-  document.getElementById('bStatus').innerText = st;
-  var note = localStorage.getItem('note');
-  if(note){ document.getElementById('stuNotify').style.display='block'; document.getElementById('stuNotify').innerText='تنبيه المرشد: ' + note; }
+// "قاعدة بيانات" بسيطة
+let users = JSON.parse(localStorage.getItem('st_users')) || {
+  "2024001": { name: "أحمد الكبيسي", pass: "A123", role: "student" },
+  "admin": { name: "المدير", pass: "admin123", role: "admin" }
+};
+
+function save() { localStorage.setItem('st_users', JSON.stringify(users)); }
+
+function handleLogin(){
+  var id = document.getElementById('idInp').value.trim();
+  var pass = document.getElementById('passInp').value.trim();
+  if(users[id] && users[id].pass == pass){
+    document.getElementById('login-page').style.display='none';
+    document.getElementById('app-header').style.display='flex';
+    document.getElementById('main-content').style.display='block';
+    if(users[id].role == 'admin'){
+      document.getElementById('main-content').style.display='block';
+      switchTab('admin', null);
+      renderStudents();
+    } else {
+      document.getElementById('sidebar').style.display='block';
+      switchTab('dash', null);
+      document.getElementById('hiName').innerText = users[id].name;
+    }
+  } else { alert('خطأ في البيانات!'); }
 }
-function appAdv(){ localStorage.setItem('bStatus', 'تم التأكيد ✅'); refresh(); alert('تم التأكيد!'); }
-function rejAdv(){ var n = prompt('اقتراح موعد آخر أو ملاحظة:'); if(n){ localStorage.setItem('note', n); localStorage.setItem('bStatus', 'يحتاج تعديل'); refresh(); } }
+
+function addStudent(){
+  var name = document.getElementById('aName').value;
+  var id = document.getElementById('aId').value;
+  var pass = document.getElementById('aPass').value;
+  users[id] = { name, pass, role: 'student' };
+  save(); renderStudents(); alert('تمت الإضافة!');
+}
+
+function renderStudents(){
+  var list = document.getElementById('studentList');
+  list.innerHTML = '';
+  for(var id in users){
+    if(users[id].role == 'student'){
+      list.innerHTML += `<tr><td>${users[id].name}</td><td>${id}</td><td>${users[id].pass}</td></tr>`;
+    }
+  }
+}
+
+function switchTab(id, el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+}
 </script>
 </body>
 </html>
