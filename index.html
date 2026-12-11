@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v7 - الإرشاد الأكاديمي</title>
+<title>SmartTrack v7 - الإرشاد الأكاديمي الشامل</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--primary:#1e3a8a;--blue:#2563eb;--accent:#10b981;--bg:#f1f5f9;--card:#fff;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444}
+:root{--primary:#1e3a8a;--blue:#2563eb;--accent:#10b981;--bg:#f1f5f9;--card:#fff;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444;--warning:#f59e0b}
 *{box-sizing:border-box;font-family:'Tajawal',Tahoma,Arial,sans-serif}
 body{background:var(--bg);margin:0;color:#1e293b}
 #login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#1e3a8a,#1e40af);display:flex;align-items:center;justify-content:center;z-index:1000;padding:16px}
@@ -24,9 +24,11 @@ header{background:var(--primary);color:#fff;padding:12px 20px;display:none;justi
 .btn-success{background:var(--accent);color:#fff}
 .btn-outline{background:#fff;border:1px solid var(--border);color:var(--primary)}
 .btn-danger{background:#fff;border:1px solid #fecaca;color:var(--danger)}
+.btn-warning{background:var(--warning);color:#fff}
 .badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:800;display:inline-block}
 .badge-pending{background:#fef9c3;color:#854d0e}
 .badge-success{background:#dcfce7;color:#166534}
+.badge-danger{background:#fee2e2;color:#991b1b}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
 .stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
 .stat b{font-size:1.5rem;color:var(--primary);display:block}
@@ -50,6 +52,7 @@ th{background:#f8fafc;color:#475569}
 .section{display:none}
 .section.active{display:block}
 .sig{border:2px dashed var(--primary);background:#f0fdf4;border-radius:14px;padding:18px}
+.feedback-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px;border-radius:10px;margin-top:12px;font-size:14px}
 @media(max-width:768px){.sidebar{position:static;width:auto;display:flex;overflow-x:auto;padding:10px;gap:6px}.main{margin-right:0;padding:14px}}
 </style>
 </head>
@@ -78,6 +81,7 @@ th{background:#f8fafc;color:#475569}
   <div class="nav-item active" onclick="switchTab('dash', this)">🏠 لوحة المعلومات</div>
   <div class="nav-item" onclick="switchTab('grades', this)">📊 درجاتي وتحليلي</div>
   <div class="nav-item" onclick="switchTab('unis', this)">🎓 كليات قطر</div>
+  <div class="nav-item" onclick="switchTab('booking', this)">📅 حجز جلسة إرشادية</div>
   <div class="nav-item" onclick="switchTab('chat', this)">🤖 المساعد الذكي</div>
 </nav>
 
@@ -95,12 +99,19 @@ th{background:#f8fafc;color:#475569}
       <div class="stat"><b id="statusVal" style="font-size:1.05rem">لم يبدأ</b><span>حالة الطلب</span></div>
     </div>
     <div class="card">
-      <h3 class="card-title">🚀 توصية المسار الحالية</h3>
-      <h2 style="margin:4px 0">المسار العلمي (المتقدم)</h2>
-      <p style="color:var(--muted)">بناءً على تفوقك في الرياضيات والعلوم والقدرة التحليلية.</p>
-      <div id="actionArea" style="margin-top:14px">
-        <button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>
+      <h3 class="card-title">🚀 اختيار المسار الأكاديمي</h3>
+      <div style="margin-bottom:12px">
+        <label style="font-weight:700;display:block;margin-bottom:6px">اختر المسار الذي ترغب به:</label>
+        <select id="selectedTrack" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border);font-size:15px">
+          <option value="المسار العلمي (المتقدم)">المسار العلمي (المتقدم) - توصية الذكاء الاصطناعي</option>
+          <option value="مسار التكنولوجيا والعلوم المتقدمة">مسار التكنولوجيا والعلوم المتقدمة</option>
+          <option value="المسار العام / الإنساني">المسار العام / الإنساني</option>
+        </select>
       </div>
+      <div id="actionArea" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد الأكاديمي</button>
+      </div>
+      <div id="advisorFeedback" style="display:none"></div>
     </div>
     <div id="sigArea" style="display:none">
       <div class="card sig">
@@ -127,16 +138,6 @@ th{background:#f8fafc;color:#475569}
         <tr><td>اللغة الإنجليزية</td><td><b>88%</b></td><td>جيد جداً</td><td><div class="bar"><i style="width:88%"></i></div></td></tr>
       </table>
     </div>
-    <div class="card">
-      <h3 class="card-title">🤖 تحليل الذكاء الاصطناعي</h3>
-      <p><b>نقاط القوة:</b> تفوق واضح في الرياضيات (95%) والعلوم (94%)، مناسب للمسارات العلمية والتقنية.</p>
-      <table>
-        <tr><th>المسار</th><th>نسبة التوافق</th><th></th></tr>
-        <tr><td>المسار العلمي</td><td><b>96%</b></td><td><div class="bar green"><i style="width:96%"></i></div></td></tr>
-        <tr><td>التكنولوجيا المتقدمة</td><td><b>92%</b></td><td><div class="bar green"><i style="width:92%"></i></div></td></tr>
-        <tr><td>المسار العام</td><td><b>78%</b></td><td><div class="bar"><i style="width:78%"></i></div></td></tr>
-      </table>
-    </div>
   </div>
 
   <!-- كليات قطر -->
@@ -149,12 +150,27 @@ th{background:#f8fafc;color:#475569}
       </div>
       <div class="conditions" id="cond-c1">المسار المطلوب: <b>العلمي</b> | المعدل الأدنى: <b>85%</b> | توافقك: <b>96%</b> ✅</div>
     </div>
-    <div class="uni">
-      <div class="uni-head">
-        <div><b>🩺 جامعة قطر — كلية الطب</b><div style="color:var(--muted);font-size:13px">طب بشري، صيدلة</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c2',this)">عرض الشروط</button>
+  </div>
+
+  <!-- حجز جلسة إرشادية -->
+  <div class="section" id="tab-booking">
+    <div class="card">
+      <h3 class="card-title">📅 طلب حجز جلسة إرشادية مع المرشد الأكاديمي</h3>
+      <p style="color:var(--muted);font-size:14px">إذا كنت تريد مناقشة خيارات المسار أو تعارض التخصصات، يمكنك حجز موعد جلسة مباشرة.</p>
+      <div style="margin-bottom:14px">
+        <label style="font-weight:700;display:block;margin-bottom:6px">سبب طلب الجلسة:</label>
+        <select id="bookingReason" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border)">
+          <option value="مناقشة اختيار المسار وتغييره">مناقشة اختيار المسار وتغييره</option>
+          <option value="استشارة حول التخصصات الجامعية والبعثات">استشارة حول التخصصات الجامعية والبعثات</option>
+          <option value="مراجعة الدرجات والتحصيل الأكاديمي">مراجعة الدرجات والتحصيل الأكاديمي</option>
+        </select>
       </div>
-      <div class="conditions" id="cond-c2">المسار المطلوب: <b>العلمي</b> | المعدل الأدنى: <b>90%</b> | توافقك: <b>مؤهل</b> ✅</div>
+      <div style="margin-bottom:14px">
+        <label style="font-weight:700;display:block;margin-bottom:6px">التاريخ والوقت المقترح:</label>
+        <input type="datetime-local" id="bookingTime" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border)">
+      </div>
+      <button class="btn btn-primary" onclick="submitBooking()">إرسال طلب الحجز للمرشد</button>
+      <div id="bookingStatus" style="margin-top:14px;font-weight:700;color:var(--accent)"></div>
     </div>
   </div>
 
@@ -163,7 +179,7 @@ th{background:#f8fafc;color:#475569}
     <div class="card">
       <h3 class="card-title">🤖 المساعد الذكي</h3>
       <div class="chat-box" id="chatBox">
-        <div class="msg ai">مرحباً أحمد 👋 اسألني عن أي كلية أو مسار أو نسبة توافق.</div>
+        <div class="msg ai">مرحباً أحمد 👋 اسألني عن أي كلية أو مسار.</div>
       </div>
       <div class="chat-row">
         <input id="chatInput" placeholder="اكتب سؤالك هنا..." onkeydown="if(event.key==='Enter')sendChat()">
@@ -175,10 +191,31 @@ th{background:#f8fafc;color:#475569}
   <!-- لوحة المرشد -->
   <div class="section" id="tab-advisor">
     <div class="card">
-      <h3 class="card-title">👨‍🏫 لوحة المرشد الأكاديمي</h3>
+      <h3 class="card-title">👨‍🏫 لوحة المرشد الأكاديمي - إدارة طلبات الطلاب</h3>
       <table>
-        <tr><th>الطالب</th><th>المسار</th><th>الحالة</th><th>الإجراء</th></tr>
-        <tr><td>أحمد الكبيسي</td><td>العلمي</td><td><span class="badge badge-pending" id="advStatus">جديد</span></td><td><button class="btn btn-success" id="advBtn" onclick="approveRequest()">موافقة</button></td></tr>
+        <tr><th>الطالب</th><th>المسار المختاره</th><th>الحالة</th><th>الإجراءات</th></tr>
+        <tr>
+          <td>أحمد الكبيسي</td>
+          <td><span id="advChosenTrack">المسار العلمي (المتقدم)</span></td>
+          <td><span class="badge badge-pending" id="advStatus">جديد</span></td>
+          <td>
+            <button class="btn btn-success" style="padding:6px 12px;font-size:13px" onclick="approveRequest()">موافقة</button>
+            <button class="btn btn-danger" style="padding:6px 12px;font-size:13px;margin-right:5px" onclick="rejectRequestModal()">طلب تعديل / رفض</button>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">📅 طلبات جلسات الإرشاد المحجوزة من الطلاب</h3>
+      <table>
+        <tr><th>الطالب</th><th>السبب</th><th>الموعد المقترح</th><th>الإجراء</th></tr>
+        <tr>
+          <td id="bookStudentName">أحمد الكبيسي</td>
+          <td id="bookStudentReason">مناقشة اختيار المسار</td>
+          <td id="bookStudentTime">غداً الساعة 10:00 صباحاً</td>
+          <td><button class="btn btn-success" style="padding:6px 12px" onclick="alert('تم تأكيد موعد الجلسة للطالب بنجاح!')">تأكيد الموعد ✓</button></td>
+        </tr>
       </table>
     </div>
   </div>
@@ -212,7 +249,6 @@ function switchTab(tabId, el){
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   var target = document.getElementById('tab-' + tabId);
   if(target) target.classList.add('active');
-  
   if(el){
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     el.classList.add('active');
@@ -224,29 +260,49 @@ function updateStatus(){
   var st = localStorage.getItem('track_status') || 'لم يبدأ';
   document.getElementById('statusVal').textContent = st;
   var area = document.getElementById('actionArea');
+  var fbBox = document.getElementById('advisorFeedback');
+  var feedback = localStorage.getItem('track_feedback') || '';
+
+  if(feedback) {
+    fbBox.style.display = 'block';
+    fbBox.className = 'feedback-box';
+    fbBox.innerHTML = '<b>⚠️ ملاحظات المرشد الأكاديمي حول طلبك:</b><br>' + feedback + '<br><small>يرجى تعديل اختيارك أو حجز جلسة إرشادية للمناقشة.</small>';
+  } else {
+    fbBox.style.display = 'none';
+  }
+
   if(st === 'قيد المراجعة'){
-    area.innerHTML = '<span class="badge badge-pending">⏳ قيد مراجعة المرشد</span> <button class="btn btn-danger" style="margin-right:8px;padding:6px 12px;" onclick="cancelReq()">تراجع</button>';
+    area.innerHTML = '<span class="badge badge-pending">⏳ قيد مراجعة المرشد</span> <button class="btn btn-danger" style="margin-right:8px;padding:6px 12px;" onclick="cancelReq()">تراجع وتعديل</button>';
+    document.getElementById('sigArea').style.display = 'none';
+  } else if(st === 'تعديل مطلوب'){
+    area.innerHTML = '<span class="badge badge-danger">⚠️ مطلوب تعديل المسار</span> <button class="btn btn-primary" style="margin-right:8px" onclick="sendToAdvisor()">إرسال طلب جديد للمرشد</button>';
     document.getElementById('sigArea').style.display = 'none';
   } else if(st === 'بانتظار التوقيع'){
-    area.innerHTML = '<span class="badge badge-success">✅ تمت الموافقة</span>';
+    area.innerHTML = '<span class="badge badge-success">✅ تمت الموافقة من المرشد</span>';
     document.getElementById('sigArea').style.display = 'block';
   } else if(st === 'مكتمل'){
     area.innerHTML = '<span class="badge badge-success" style="background:#059669;color:white">🏆 معتمد نهائياً</span>';
     document.getElementById('sigArea').style.display = 'none';
   } else {
-    area.innerHTML = '<button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>';
+    area.innerHTML = '<button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد الأكاديمي</button>';
     document.getElementById('sigArea').style.display = 'none';
   }
+
+  var savedTrack = localStorage.getItem('student_chosen_track');
+  if(savedTrack) document.getElementById('selectedTrack').value = savedTrack;
 }
 
 function sendToAdvisor(){
+  var tr = document.getElementById('selectedTrack').value;
+  localStorage.setItem('student_chosen_track', tr);
   localStorage.setItem('track_status', 'قيد المراجعة');
+  localStorage.removeItem('track_feedback');
   updateStatus();
-  alert('✅ تم إرسال الطلب للمرشد بنجاح.');
+  alert('✅ تم إرسال طلب اختيار المسار (' + tr + ') إلى المرشد الأكاديمي بنجاح.');
 }
 
 function cancelReq(){
-  if(confirm('هل تريد التراجع عن الطلب؟')){
+  if(confirm('هل تريد التراجع عن الطلب لتعديل خيارك؟')){
     localStorage.setItem('track_status', 'لم يبدأ');
     updateStatus();
   }
@@ -254,11 +310,28 @@ function cancelReq(){
 
 function approveRequest(){
   localStorage.setItem('track_status', 'بانتظار التوقيع');
+  localStorage.removeItem('track_feedback');
   document.getElementById('advStatus').className = 'badge badge-success';
   document.getElementById('advStatus').textContent = 'تمت الموافقة';
-  document.getElementById('advBtn').disabled = true;
-  document.getElementById('advBtn').textContent = 'تمت ✓';
-  alert('✅ تمت الموافقة بنجاح. الآن يستطيع الطالب تحميل الاستمارة.');
+  alert('✅ تمت الموافقة بنجاح وأبلغنا الطالب بذلك.');
+}
+
+function rejectRequestModal(){
+  var note = prompt("اكتب ملاحظاتك للطالب حول سبب رفض المسار أو طلب التعديل (مثلاً: رغبتك بالمسار الإنساني لا تتطابق مع تفوقك بالعلوم، نرجو الحجز لجلسة إرشادية):", "نرغب بمناقشة اختيارك في جلسة إرشادية نظراً لدرجاتك.");
+  if(note !== null){
+    localStorage.setItem('track_status', 'تعديل مطلوب');
+    localStorage.setItem('track_feedback', note);
+    document.getElementById('advStatus').className = 'badge badge-danger';
+    document.getElementById('advStatus').textContent = 'تعديل مطلوب';
+    alert('❌ تم إرسال ملاحظاتك للطالب بنجاح.');
+  }
+}
+
+function submitBooking(){
+  var reason = document.getElementById('bookingReason').value;
+  var time = document.getElementById('bookingTime').value;
+  if(!time){ alert('الرجاء اختيار الموعد المقترح!'); return; }
+  document.getElementById('bookingStatus').textContent = '✅ تم إرسال طلب حجز الجلسة (' + reason + ') للمرشد بنجاح. سيتم تأكيد الموعد قريباً.';
 }
 
 function finishFinal(){
@@ -283,7 +356,7 @@ function sendChat(){
   setTimeout(function(){
     var reply = "أرشح لك المسار العلمي لمعدلك الممتاز (92.5%).";
     if(txt.includes('هندسة')) reply = "كلية الهندسة تتطلب معدل 85% فأكثر في المسار العلمي، وتوافقك معها 96%.";
-    else if(txt.includes('طب')) reply = "كلية الطب تتطلب معدل 90% فأكثر في المسار العلمي. معدلك 92.5% وأنت مؤهل ممتاز.";
+    else if(txt.includes('جلسة') || txt.includes('موعد')) reply = "يمكنك حجز جلسة إرشادية مع المرشد من خلال الانتقال إلى قسم 'حجز جلسة إرشادية' في القائمة الجانبية.";
     box.innerHTML += '<div class="msg ai">' + reply + '</div>';
     box.scrollTop = box.scrollHeight;
   }, 400);
