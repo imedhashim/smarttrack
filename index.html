@@ -28,7 +28,6 @@ header{background:var(--primary);color:#fff;padding:12px 20px;display:none;justi
 .badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:800;display:inline-block}
 .badge-pending{background:#fef9c3;color:#854d0e}
 .badge-success{background:#dcfce7;color:#166534}
-.badge-gray{background:#f1f5f9;color:#475569}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:18px}
 .stat{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px;text-align:center}
 .stat b{font-size:1.5rem;color:var(--primary);display:block}
@@ -63,7 +62,6 @@ th{background:#f8fafc;color:#475569}
 </head>
 <body>
 
-<!-- تسجيل الدخول -->
 <div id="login-screen">
   <div class="login-card">
     <h1 style="color:var(--primary);margin:0 0 6px">SmartTrack v7</h1>
@@ -71,7 +69,7 @@ th{background:#f8fafc;color:#475569}
     <input id="loginId" placeholder="الرقم الأكاديمي">
     <input id="loginPass" type="password" placeholder="كلمة السر">
     <button class="btn btn-primary" style="width:100%" onclick="handleLogin()">دخول النظام</button>
-    <p style="font-size:12px;color:#94a3b8;margin-top:14px">طالب: 2024001 / A123 &nbsp;|&nbsp; مرشد: advisor / admin</p>
+    <p style="font-size:12px;color:#94a3b8;margin-top:14px">طالب: 2024001 / A123 | مرشد: advisor / admin</p>
   </div>
 </div>
 
@@ -83,7 +81,6 @@ th{background:#f8fafc;color:#475569}
   </div>
 </header>
 
-<!-- القائمة الجانبية - تظهر للطالب فقط -->
 <nav class="sidebar" id="sidebar">
   <div class="nav-item active" data-go="dash" onclick="showSection('dash',this)">🏠 لوحة المعلومات</div>
   <div class="nav-item" data-go="grades" onclick="showSection('grades',this)">📊 درجاتي وتحليلي</div>
@@ -93,317 +90,16 @@ th{background:#f8fafc;color:#475569}
 
 <div class="main" id="main">
 
-  <!-- ===== لوحة المعلومات ===== -->
   <section class="section active" id="sec-dash">
     <div class="card" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border:none">
       <h2 style="margin:0 0 8px">أهلاً بك، <span id="welcomeName"></span></h2>
       <p style="margin:0;opacity:.92">اكتشف مسارك الأكاديمي المستقبلي بناءً على تحليلات الذكاء الاصطناعي الشاملة.</p>
     </div>
-
     <div class="stats">
       <div class="stat"><b>92.5%</b><span>المعدل العام</span></div>
       <div class="stat"><b>96%</b><span>توافق المسار العلمي</span></div>
       <div class="stat"><b id="statusVal" style="font-size:1.05rem">لم يبدأ</b><span>حالة الطلب</span></div>
     </div>
-
     <div class="card">
       <h3 class="card-title">🚀 توصية المسار الحالية</h3>
-      <h2 style="margin:4px 0">المسار العلمي (المتقدم)</h2>
-      <p style="color:var(--muted)">بناءً على تفوقك في الرياضيات والعلوم والقدرة التحليلية.</p>
-      <div id="actionArea">
-        <button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>
-      </div>
-    </div>
-
-    <div id="sigArea" style="display:none">
-      <div class="card sig">
-        <h3 class="card-title" style="color:#166534">✍️ الاعتماد النهائي والتوقيع</h3>
-        <p>وافق المرشد الأكاديمي على مسارك. حمّل الاستمارة، اطبعها ووقّعها، ثم ارفع الصورة الموقعة هنا:</p>
-        <button class="btn btn-primary" onclick="downloadForm()">⬇️ تحميل ورقة الاعتماد (PDF)</button>
-        <div style="margin-top:16px">
-          <label style="font-weight:700;display:block;margin-bottom:8px">ارفع الصورة الموقعة:</label>
-          <input type="file" accept="image/*,.pdf" onchange="finishFinal(this)">
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== درجاتي وتحليلي ===== -->
-  <section class="section" id="sec-grades">
-    <div class="card">
-      <h3 class="card-title">📊 درجاتي في الصف العاشر (المرفوعة من الإدارة)</h3>
-      <div style="overflow-x:auto">
-      <table>
-        <tr><th>المادة</th><th>الدرجة</th><th>المستوى</th><th style="min-width:130px">التحليل</th></tr>
-        <tr><td>الرياضيات</td><td><b>95%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:95%"></i></div></td></tr>
-        <tr><td>العلوم (فيزياء / كيمياء / أحياء)</td><td><b>94%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:94%"></i></div></td></tr>
-        <tr><td>علوم الحاسب</td><td><b>90%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:90%"></i></div></td></tr>
-        <tr><td>اللغة العربية</td><td><b>90%</b></td><td>ممتاز</td><td><div class="bar"><i style="width:90%"></i></div></td></tr>
-        <tr><td>اللغة الإنجليزية</td><td><b>88%</b></td><td>جيد جداً</td><td><div class="bar"><i style="width:88%"></i></div></td></tr>
-        <tr><td><b>المعدل العام</b></td><td><b>92.5%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:92%"></i></div></td></tr>
-      </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3 class="card-title">🤖 تحليل الذكاء الاصطناعي لقدراتك</h3>
-      <p><b>نقاط القوة:</b> تفوق واضح في الرياضيات (95%) والعلوم (94%) يدل على قدرة تحليلية واستنتاجية عالية، مناسبة للمسارات العلمية والتقنية.</p>
-      <p><b>نقطة تحتاج تطويراً:</b> اللغة الإنجليزية (88%) — جيدة لكن رفعها فوق 90% سيفتح لك تخصصات أكثر في الجامعات العالمية والبعثات.</p>
-      <p style="margin-bottom:4px"><b>نسبة توافق المسارات المقترحة:</b></p>
-      <table>
-        <tr><th>المسار</th><th>نسبة التوافق</th><th></th></tr>
-        <tr><td>المسار العلمي (المتقدم)</td><td><b>96%</b></td><td><div class="bar green"><i style="width:96%"></i></div></td></tr>
-        <tr><td>مسار التكنولوجيا والعلوم المتقدمة</td><td><b>92%</b></td><td><div class="bar green"><i style="width:92%"></i></div></td></tr>
-        <tr><td>المسار العام / الإنساني</td><td><b>78%</b></td><td><div class="bar"><i style="width:78%"></i></div></td></tr>
-      </table>
-      <p style="color:var(--muted);font-size:13px;margin-top:12px">💡 إذا/model رغبت في تغيير المسار، يمكنك التراجع عن الطلب من لوحة المعلومات في أي وقت قبل اعتماد المرشد النهائي.</p>
-    </div>
-  </section>
-
-  <!-- ===== كليات قطر ===== -->
-  <section class="section" id="sec-unis">
-    <div class="card">
-      <h3 class="card-title">🎓 كليات قطر المناسبة لمسارك</h3>
-      <p style="color:var(--muted)">اضغط «عرض الشروط» تحت أي كلية لمعرفة المسار المطلوب والمعدل والمواد الأساسية.</p>
-    </div>
-
-    <div class="uni">
-      <div class="uni-head">
-        <div><b style="font-size:17px">🏛️ جامعة قطر — كلية الهندسة</b><div style="color:var(--muted);font-size:13px">هندسة مدنية، كهربائية، ميكانيكية، كيميائية، حاسب</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c1',this)">عرض الشروط</button>
-      </div>
-      <div class="conditions" id="cond-c1">
-        المسار المطلوب: <b>المسار العلمي (المتقدم)</b><br>
-        المعدل الأدنى: <b>85%</b> — الرياضيات لا تقل عن 85%<br>
-        مواد أساسية: رياضيات، فيزياء<br>
-        ملاحظة: نسبة توافقك الحالية <b>96%</b> — أنت مؤهل بشكل ممتاز ✅
-      </div>
-    </div>
-
-    <div class="uni">
-      <div class="uni-head">
-        <div><b style="font-size:17px">🩺 جامعة قطر — كلية الطب</b><div style="color:var(--muted);font-size:13px">طب بشري، صيدلة، علوم صحية</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c2',this)">عرض الشروط</button>
-      </div>
-      <div class="conditions" id="cond-c2">
-        المسار المطلوب: <b>المسار العلمي (المتقدم)</b><br>
-        المعدل الأدنى: <b>90%</b> للطب البشري — العلوم لا تقل عن 90%<br>
-        مواد أساسية: أحياء، كيمياء، فيزياء، رياضيات<br>
-        ملاحظة: معدلك 92.5% يضعك ضمن المؤهلين ✅
-      </div>
-    </div>
-
-    <div class="uni">
-      <div class="uni-head">
-        <div><b style="font-size:17px">💻 جامعة قطر — كلية العلوم والهندسة (حاسب وذكاء اصطناعي)</b><div style="color:var(--muted);font-size:13px">علوم الحاسب، الذكاء الاصطناعي، أمن سيبراني</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c3',this)">عرض الشروط</button>
-      </div>
-      <div class="conditions" id="cond-c3">
-        المسار المطلوب: <b>العلمي أو التكنولوجيا والعلوم المتقدمة</b><br>
-        المعدل الأدنى: <b>80%</b> — الرياضيات والحاسب لا تقل عن 80%<br>
-        مواد أساسية: رياضيات، علوم حاسب، لغة إنجليزية<br>
-        ملاحظة: درجتك في الحاسب 90% والرياضيات 95% — توافق 92% ✅
-      </div>
-    </div>
-
-    <div class="uni">
-      <div class="uni-head">
-        <div><b style="font-size:17px">📈 جامعة قطر — كلية الإدارة والاقتصاد</b><div style="color:var(--muted);font-size:13px">إدارة أعمال، محاسبة، تسويق، اقتصاد</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c4',this)">عرض الشروط</button>
-      </div>
-      <div class="conditions" id="cond-c4">
-        المسار المطلوب: <b>أي مسار</b> (عام / علمي / تجاري)<br>
-        المعدل الأدنى: <b>70%</b><br>
-        مواد أساسية: رياضيات أعمال، لغة إنجليزية<br>
-        ملاحظة: متاحة لك في كل الأحوال، لكن توافقك مع العلمي أعلى.
-      </div>
-    </div>
-
-    <div class="uni">
-      <div class="uni-head">
-        <div><b style="font-size:17px">⚖️ جامعة قطر — كلية القانون</b><div style="color:var(--muted);font-size:13px">قانون عام، قانون دولي</div></div>
-        <button class="btn btn-outline" onclick="toggleCond('c5',this)">عرض الشروط</button>
-      </div>
-      <div class="conditions" id="cond-c5">
-        المسار المطلوب: <b>المسار العام / الإنساني</b> غالباً<br>
-        المعدل الأدنى: <b>75%</b> — اللغة العربية والإنجليزية أساسيتان<br>
-        ملاحظة: تحتاج توجهاً إنسانياً أكثر من العلمي، توافقك الحالي 78%.
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== المساعد الذكي ===== -->
-  <section class="section" id="sec-chat">
-    <div class="card">
-      <h3 class="card-title">🤖 المساعد الذكي للإرشاد الأكاديمي</h3>
-      <div class="quick">
-        <button onclick="askQuick(this)">ما هو أفضل مسار لي؟</button>
-        <button onclick="askQuick(this)">شروط كلية الهندسة؟</button>
-        <button onclick="askQuick(this)">شروط كلية الطب؟</button>
-        <button onclick="askQuick(this)">كيف أرفع درجتي في الإنجليزية؟</button>
-      </div>
-      <div class="chat-box" id="chatBox">
-        <div class="msg ai">مرحباً أحمد 👋 أنا مساعد الإرشاد الذكي. مبني على درجاتك: معدلك <b>92.5%</b>، الرياضيات 95% والعلوم 94%، لذا أرشح لك <b>المسار العلمي (المتقدم)</b> بتوافق 96%. اسألني عن أي كلية أو مسار.</div>
-      </div>
-      <div class="chat-row">
-        <input id="chatInput" placeholder="اكتب سؤالك هنا… مثال: شروط كلية الهندسة" onkeydown="if(event.key==='Enter')sendChat()">
-        <button class="btn btn-primary" onclick="sendChat()">إرسال</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== لوحة المرشد ===== -->
-  <section class="section" id="sec-advisor">
-    <div class="card">
-      <h3 class="card-title">👨‍🏫 طلبات المسارات الواردة من الطلاب</h3>
-      <table>
-        <tr><th>الطالب</th><th>المعدل</th><th>المسار المطلوب</th><th>الحالة</th><th>الإجراء</th></tr>
-        <tr>
-          <td>أحمد محمد الكبيسي (2024001)</td><td>92.5%</td><td>العلمي (المتقدم)</td>
-          <td><span class="badge badge-pending" id="advStatus">جديد</span></td>
-          <td><button class="btn btn-success" id="advBtn" style="padding:7px 14px" onclick="approveRequest()">موافقة وإرسال ورقة التوقيع</button></td>
-        </tr>
-      </table>
-      <p style="color:var(--muted);font-size:13px;margin-top:12px">بعد الموافقة، سجل خروجك وادخل كطالب بحساب أحمد لترى ورقة التوقيع.</p>
-    </div>
-  </section>
-
-</div>
-
-<script>
-var users={
- "2024001":{name:"أحمد محمد الكبيسي",role:"student",pass:"A123"},
- "2024002":{name:"فاطمة أحمد المهندي",role:"student",pass:"F456"},
- "2024003":{name:"راشد سعيد المري",role:"student",pass:"R789"},
- "advisor":{name:"المرشد الأكاديمي",role:"advisor",pass:"admin"}
-};
-var currentRole=null;
-
-function handleLogin(){
-  var id=document.getElementById('loginId').value.trim();
-  var pass=document.getElementById('loginPass').value.trim();
-  var u=users[id];
-  if(!u||u.pass!==pass){alert('الرقم الأكاديمي أو كلمة السر غير صحيحة');return;}
-  currentRole=u.role;
-  document.getElementById('login-screen').style.display='none';
-  document.getElementById('app-header').style.display='flex';
-  document.getElementById('main').style.display='block';
-  document.getElementById('userName').textContent=u.name;
-  document.getElementById('welcomeName').textContent=u.name;
-  if(u.role==='student'){
-    document.getElementById('sidebar').style.display='block';
-    showSection('dash',document.querySelector('[data-go="dash"]'));
-    updateStatus();
-  }else{
-    document.getElementById('sidebar').style.display='none';
-    showSection('advisor',null);
-  }
-}
-
-function showSection(name,el){
-  var map={dash:'sec-dash',grades:'sec-grades',unis:'sec-unis',chatsec:'sec-chat',advisor:'sec-advisor'};
-  document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active')});
-  var target=document.getElementById(map[name]);
-  if(target)target.classList.add('active');
-  document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active')});
-  if(el)el.classList.add('active');
-  window.scrollTo(0,0);
-}
-
-function getStatus(){return localStorage.getItem('track_status')||'لم يبدأ';}
-
-function updateStatus(){
-  var st=getStatus();
-  document.getElementById('statusVal').textContent=st;
-  var area=document.getElementById('actionArea');
-  if(st==='قيد المراجعة'){
-    area.innerHTML='<span class="badge badge-pending">⏳ طلبك عند المرشد الأكاديمي الآن</span> '
-      +'<button class="btn btn-danger" style="margin-right:8px" onclick="cancelRequest()">التراجع عن الطلب</button>';
-    document.getElementById('sigArea').style.display='none';
-  }else if(st==='بانتظار التوقيع'){
-    area.innerHTML='<span class="badge badge-success">✅ وافق المرشد على مسارك</span>';
-    document.getElementById('sigArea').style.display='block';
-  }else if(st==='مكتمل'){
-    area.innerHTML='<span class="badge badge-success">🏆 تم الاعتماد النهائي لمسارك</span>';
-    document.getElementById('sigArea').style.display='none';
-  }else{
-    area.innerHTML='<button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>';
-    document.getElementById('sigArea').style.display='none';
-  }
-}
-
-function sendToAdvisor(){
-  localStorage.setItem('track_status','قيد المراجعة');
-  updateStatus();
-  alert('✅ تم إرسال طلب المسار العلمي إلى المرشد الأكاديمي. يمكنك متابعة حالته من هنا، أو التراجع عنه في أي وقت.');
-}
-function cancelRequest(){
-  if(confirm('هل تريد التراجع عن الطلب المرسل للمرشد؟ يمكنك بعدها استكشاف المسارات من جديد.')){
-    localStorage.setItem('track_status','لم يبدأ');
-    updateStatus();
-  }
-}
-function approveRequest(){
-  localStorage.setItem('track_status','بانتظار التوقيع');
-  var s=document.getElementById('advStatus');
-  if(s){s.className='badge badge-success';s.textContent='تمت الموافقة';}
-  var b=document.getElementById('advBtn');
-  if(b){b.disabled=true;b.textContent='تمت الموافقة ✓';}
-  alert('✅ تمت الموافقة. الآن سجل خروجك وادخل كطالب (2024001 / A123) لتحميل ورقة التوقيع.');
-}
-function downloadForm(){
-  var a=document.createElement('a');
-  a.href='form.pdf';
-  a.download='استمارة_اعتماد_المسار.pdf';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){window.open('form.pdf','_blank')},300);
-}
-function finishFinal(inp){
-  if(inp.files&&inp.files[0]){
-    localStorage.setItem('track_status','مكتمل');
-    updateStatus();
-    alert('✅ تم رفع الورقة الموقعة بنجاح! اكتمل الاعتماد النهائي لمسارك الدراسي.');
-  }
-}
-
-/* عرض الشروط */
-function toggleCond(id,btn){
-  var box=document.getElementById('cond-'+id);
-  var open=box.classList.toggle('open');
-  btn.textContent=open?'إخفاء الشروط':'عرض الشروط';
-}
-
-/* المساعد الذكي */
-function addMsg(text,who){
-  var box=document.getElementById('chatBox');
-  var d=document.createElement('div');
-  d.className='msg '+who;
-  d.innerHTML=text;
-  box.appendChild(d);
-  box.scrollTop=box.scrollHeight;
-}
-function aiReply(q){
-  q=q.toLowerCase();
-  if(q.indexOf('هندسة')>-1)return 'شروط <b>كلية الهندسة بجامعة قطر</b>: المسار العلمي (المتقدم)، معدل لا يقل عن 85%، والرياضيات والفيزياء أساسيتان. درجتك في الرياضيات 95% — أنت مؤهل بنسبة 96% ✅';
-  if(q.indexOf('طب')>-1||q.indexOf('صيدلة')>-1)return 'شروط <b>كلية الطب</b>: المسار العلمي (المتقدم)، معدل 90% فأكثر، مع تفوق في الأحياء والكيمياء. معدلك 92.5% والعلوم 94% — وضعك قوي جداً ✅';
-  if(q.indexOf('حاسب')>-1||q.indexOf('ذكاء')>-1||q.indexOf('برمج')>-1||q.indexOf('سيبراني')>-1)return 'للحاسب والذكاء الاصطناعي: المسار العلمي أو التكنولوجيا المتقدمة، معدل 80% فأكثر. درجتك في الحاسب 90% والرياضيات 95% — توافقك 92% ✅';
-  if(q.indexOf('أفضل')>-1||q.indexOf('مسار لي')>-1||q.indexOf('أنسب')>-1)return 'بناءً على درجاتك (رياضيات 95%، علوم 94%، معدل 92.5%)، أفضل مسار لك هو <b>المسار العلمي (المتقدم)</b> بتوافق 96%، ويليه مسار التكنولوجيا والعلوم المتقدمة بنسبة 92%.';
-  if(q.indexOf('إنجليزية')>-1||q.indexOf('انجليزية')>-1||q.indexOf('english')>-1)return 'لرفع درجتك في الإنجليزية من 88% إلى 90%+: اقرأ 15 دقيقة يومياً، وتدرب على كتابة فقرة أسبوعياً، وراجع مفردات الاختبارات. هذا سيفتح لك جامعات عالمية أكثر.';
-  if(q.indexOf('درج')>-1||q.indexOf('معدل')>-1)return 'درجاتك الحالية: الرياضيات 95%، العلوم 94%، الحاسب 90%، العربية 90%، الإنجليزية 88%، المعدل العام <b>92.5%</b>. افتح قسم «درجاتي وتحليلي» لرؤية التحليل الكامل.';
-  if(q.indexOf('قانون')>-1)return 'كلية القانون تتطلب غالباً المسار العام/الإنساني ومعدل 75% مع قوة في اللغتين العربية والإنجليزية. توافقك الحالي معها 78% لأن ميولك علمية أكثر.';
-  if(q.indexOf('إدارة')>-1||q.indexOf('اقتصاد')>-1||q.indexOf('تجاري')>-1)return 'كلية الإدارة والاقتصاد تقبل من أي مسار بمعدل 70% فأكثر. متاحة لك دائماً، لكن المسار العلمي يبقى الأعلى توافقاً مع قدراتك.';
-  if(q.indexOf('مرشد')>-1||q.indexOf('اعتماد')>-1||q.indexOf('توقيع')>-1)return 'سير الإجراءات: ① أرسل طلب المسار من لوحة المعلومات ② يراجعه المرشد ويوافق ③ حمّل ورقة الاعتماد ووقّعها ④ ارفعها هنا لإتمام الاعتماد النهائي.';
-  return 'سؤال ممتاز. بناءً على ملفك الأكاديمي أنصحك بالمسار <b>العلمي (المتقدم)</b> (توافق 96%). يمكنك أيضاً استكشاف قسم «كليات قطر» لمعرفة شروط كل كلية، أو اسألني تحديداً عن: الهندسة، الطب، الذكاء الاصطناعي، أو القانون.';
-}
-function sendChat(){
-  var inp=document.getElementById('chatInput');
-  var txt=inp.value.trim();
-  if(!txt)return;
-  addMsg(txt.replace(/</g,'&lt;'),'user');
-  inp.value='';
-  setTimeout(function(){addMsg(aiReply(txt),'ai')},450);
-}
-function askQuick(btn){addMsg(btn.textContent,'user');setTimeout(function(){addMsg(aiReply(btn.textContent),'ai')},450);}
-</script>
-</body>
-</html>
+      <h2 style="margin:4px
