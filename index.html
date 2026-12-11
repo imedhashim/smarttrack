@@ -1,11 +1,43 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"><title>SmartTrack v7</title>
-<style>body{font-family:Tahoma;text-align:center;padding:50px} .btn{padding:20px;margin:10px;width:200px;border:none;border-radius:10px;cursor:pointer;font-weight:bold}</style></head>
+<head>
+<meta charset="UTF-8">
+<title>SmartTrack v7 - النظام المتكامل</title>
+<style>
+body{font-family:Tahoma,sans-serif;margin:0;background:#f1f5f9}
+#login{position:fixed;inset:0;background:#1e3a8a;display:flex;align-items:center;justify-content:center;z-index:9999}
+.card{background:#fff;padding:20px;border-radius:15px;margin:20px;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.btn{padding:15px;margin:5px;border:none;border-radius:8px;cursor:pointer;font-weight:bold;width:100%}
+.view{display:none} .view.active{display:block}
+</style>
+</head>
 <body>
+
+<div id="login">
+  <div class="card" style="width:350px">
     <h1>SmartTrack v7</h1>
-    <button class="btn" style="background:#1e3a8a;color:#fff" onclick="window.location.href='admin.html'">دخول الإدارة</button>
-    <button class="btn" style="background:#10b981;color:#fff" onclick="window.location.href='advisor.html'">دخول المرشد</button>
-    <button class="btn" style="background:#f59e0b;color:#fff" onclick="window.location.href='student.html'">دخول الطالب</button>
+    <button class="btn" style="background:#1e3a8a;color:#fff" onclick="go('student')">دخول الطالب</button>
+    <button class="btn" style="background:#10b981;color:#fff" onclick="go('advisor')">دخول المرشد</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <div id="view-student" class="view">
+    <div class="card"><h2>فضاء الطالب</h2><p>مرحباً أحمد الكبيسي</p></div>
+  </div>
+  <div id="view-advisor" class="view">
+    <div class="card"><h2>لوحة المرشد</h2><p>الموافقة على الطلبات:</p>
+      <button class="btn" style="background:#10b981;color:#fff" onclick="alert('تمت الموافقة!')">موافقة</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function go(role){
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('view-'+role).classList.add('active');
+}
+</script>
 </body>
 </html>
