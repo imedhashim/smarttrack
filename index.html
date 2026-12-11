@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v7 - فضاء الطالب الكامل</title>
+<title>SmartTrack v7 - الإرشاد الأكاديمي</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--primary:#1e3a8a;--blue:#2563eb;--accent:#10b981;--bg:#f1f5f9;--card:#fff;--muted:#64748b;--border:#e2e8f0;--danger:#ef4444}
@@ -24,7 +24,6 @@ header{background:var(--primary);color:#fff;padding:12px 20px;display:none;justi
 .btn-success{background:var(--accent);color:#fff}
 .btn-outline{background:#fff;border:1px solid var(--border);color:var(--primary)}
 .btn-danger{background:#fff;border:1px solid #fecaca;color:var(--danger)}
-.btn:disabled{opacity:.6;cursor:not-allowed}
 .badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:800;display:inline-block}
 .badge-pending{background:#fef9c3;color:#854d0e}
 .badge-success{background:#dcfce7;color:#166534}
@@ -42,22 +41,16 @@ th{background:#f8fafc;color:#475569}
 .uni-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .conditions{display:none;margin-top:14px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:12px;padding:14px;font-size:14px;line-height:1.9}
 .conditions.open{display:block}
-.chat-box{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:14px;height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.chat-box{background:#f8fafc;border:1px solid var(--border);border-radius:14px;padding:14px;height:350px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .msg{max-width:82%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.7}
-.msg.user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-left-radius:4px}
-.msg.ai{background:#fff;border:1px solid var(--border);align-self:flex-start;border-bottom-right-radius:4px}
+.msg.user{background:var(--primary);color:#fff;align-self:flex-end}
+.msg.ai{background:#fff;border:1px solid var(--border);align-self:flex-start}
 .chat-row{display:flex;gap:8px}
 .chat-row input{flex:1;padding:12px;border:1px solid var(--border);border-radius:10px;font-size:14px}
-.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-.quick button{background:#eff6ff;border:1px solid #bfdbfe;color:var(--primary);border-radius:20px;padding:7px 13px;cursor:pointer;font-weight:700;font-size:13px}
 .section{display:none}
 .section.active{display:block}
 .sig{border:2px dashed var(--primary);background:#f0fdf4;border-radius:14px;padding:18px}
-@media(max-width:768px){
- .sidebar{position:static;width:auto;min-height:auto;display:flex;overflow-x:auto;padding:10px;gap:6px}
- .sidebar .nav-item{white-space:nowrap;margin:0}
- .main{margin-right:0;padding:14px}
-}
+@media(max-width:768px){.sidebar{position:static;width:auto;display:flex;overflow-x:auto;padding:10px;gap:6px}.main{margin-right:0;padding:14px}}
 </style>
 </head>
 <body>
@@ -66,8 +59,8 @@ th{background:#f8fafc;color:#475569}
   <div class="login-card">
     <h1 style="color:var(--primary);margin:0 0 6px">SmartTrack v7</h1>
     <p style="color:#64748b;margin:0 0 22px">بوابة الإرشاد الأكاديمي الرقمية</p>
-    <input id="loginId" placeholder="الرقم الأكاديمي">
-    <input id="loginPass" type="password" placeholder="كلمة السر">
+    <input id="loginId" placeholder="الرقم الأكاديمي (مثال: 2024001)">
+    <input id="loginPass" type="password" placeholder="كلمة السر (مثال: A123)">
     <button class="btn btn-primary" style="width:100%" onclick="handleLogin()">دخول النظام</button>
     <p style="font-size:12px;color:#94a3b8;margin-top:14px">طالب: 2024001 / A123 | مرشد: advisor / admin</p>
   </div>
@@ -82,15 +75,16 @@ th{background:#f8fafc;color:#475569}
 </header>
 
 <nav class="sidebar" id="sidebar">
-  <div class="nav-item active" data-go="dash" onclick="showSection('dash',this)">🏠 لوحة المعلومات</div>
-  <div class="nav-item" data-go="grades" onclick="showSection('grades',this)">📊 درجاتي وتحليلي</div>
-  <div class="nav-item" data-go="unis" onclick="showSection('unis',this)">🎓 كليات قطر</div>
-  <div class="nav-item" data-go="chatsec" onclick="showSection('chatsec',this)">🤖 المساعد الذكي</div>
+  <div class="nav-item active" onclick="switchTab('dash', this)">🏠 لوحة المعلومات</div>
+  <div class="nav-item" onclick="switchTab('grades', this)">📊 درجاتي وتحليلي</div>
+  <div class="nav-item" onclick="switchTab('unis', this)">🎓 كليات قطر</div>
+  <div class="nav-item" onclick="switchTab('chat', this)">🤖 المساعد الذكي</div>
 </nav>
 
 <div class="main" id="main">
 
-  <section class="section active" id="sec-dash">
+  <!-- لوحة المعلومات -->
+  <div class="section active" id="tab-dash">
     <div class="card" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;border:none">
       <h2 style="margin:0 0 8px">أهلاً بك، <span id="welcomeName"></span></h2>
       <p style="margin:0;opacity:.92">اكتشف مسارك الأكاديمي المستقبلي بناءً على تحليلات الذكاء الاصطناعي الشاملة.</p>
@@ -102,4 +96,198 @@ th{background:#f8fafc;color:#475569}
     </div>
     <div class="card">
       <h3 class="card-title">🚀 توصية المسار الحالية</h3>
-      <h2 style="margin:4px
+      <h2 style="margin:4px 0">المسار العلمي (المتقدم)</h2>
+      <p style="color:var(--muted)">بناءً على تفوقك في الرياضيات والعلوم والقدرة التحليلية.</p>
+      <div id="actionArea" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>
+      </div>
+    </div>
+    <div id="sigArea" style="display:none">
+      <div class="card sig">
+        <h3 class="card-title" style="color:#166534">✍️ الاعتماد النهائي والتوقيع</h3>
+        <button class="btn btn-primary" onclick="window.open('form.pdf','_blank')">⬇️ تحميل ورقة الاعتماد (PDF)</button>
+        <div style="margin-top:16px">
+          <label style="font-weight:700;display:block;margin-bottom:8px">ارفع الصورة الموقعة:</label>
+          <input type="file" accept="image/*,.pdf" onchange="finishFinal()">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- درجاتي وتحليلي -->
+  <div class="section" id="tab-grades">
+    <div class="card">
+      <h3 class="card-title">📊 درجاتي في الصف العاشر</h3>
+      <table>
+        <tr><th>المادة</th><th>الدرجة</th><th>المستوى</th><th>التحليل</th></tr>
+        <tr><td>الرياضيات</td><td><b>95%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:95%"></i></div></td></tr>
+        <tr><td>العلوم</td><td><b>94%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:94%"></i></div></td></tr>
+        <tr><td>علوم الحاسب</td><td><b>90%</b></td><td>ممتاز</td><td><div class="bar green"><i style="width:90%"></i></div></td></tr>
+        <tr><td>اللغة العربية</td><td><b>90%</b></td><td>ممتاز</td><td><div class="bar"><i style="width:90%"></i></div></td></tr>
+        <tr><td>اللغة الإنجليزية</td><td><b>88%</b></td><td>جيد جداً</td><td><div class="bar"><i style="width:88%"></i></div></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 class="card-title">🤖 تحليل الذكاء الاصطناعي</h3>
+      <p><b>نقاط القوة:</b> تفوق واضح في الرياضيات (95%) والعلوم (94%)، مناسب للمسارات العلمية والتقنية.</p>
+      <table>
+        <tr><th>المسار</th><th>نسبة التوافق</th><th></th></tr>
+        <tr><td>المسار العلمي</td><td><b>96%</b></td><td><div class="bar green"><i style="width:96%"></i></div></td></tr>
+        <tr><td>التكنولوجيا المتقدمة</td><td><b>92%</b></td><td><div class="bar green"><i style="width:92%"></i></div></td></tr>
+        <tr><td>المسار العام</td><td><b>78%</b></td><td><div class="bar"><i style="width:78%"></i></div></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- كليات قطر -->
+  <div class="section" id="tab-unis">
+    <div class="card"><h3 class="card-title">🎓 كليات قطر المناسبة لمسارك</h3></div>
+    <div class="uni">
+      <div class="uni-head">
+        <div><b>🏛️ جامعة قطر — كلية الهندسة</b><div style="color:var(--muted);font-size:13px">هندسة مدنية، كهربائية، ميكانيكية، حاسب</div></div>
+        <button class="btn btn-outline" onclick="toggleCond('c1',this)">عرض الشروط</button>
+      </div>
+      <div class="conditions" id="cond-c1">المسار المطلوب: <b>العلمي</b> | المعدل الأدنى: <b>85%</b> | توافقك: <b>96%</b> ✅</div>
+    </div>
+    <div class="uni">
+      <div class="uni-head">
+        <div><b>🩺 جامعة قطر — كلية الطب</b><div style="color:var(--muted);font-size:13px">طب بشري، صيدلة</div></div>
+        <button class="btn btn-outline" onclick="toggleCond('c2',this)">عرض الشروط</button>
+      </div>
+      <div class="conditions" id="cond-c2">المسار المطلوب: <b>العلمي</b> | المعدل الأدنى: <b>90%</b> | توافقك: <b>مؤهل</b> ✅</div>
+    </div>
+  </div>
+
+  <!-- المساعد الذكي -->
+  <div class="section" id="tab-chat">
+    <div class="card">
+      <h3 class="card-title">🤖 المساعد الذكي</h3>
+      <div class="chat-box" id="chatBox">
+        <div class="msg ai">مرحباً أحمد 👋 اسألني عن أي كلية أو مسار أو نسبة توافق.</div>
+      </div>
+      <div class="chat-row">
+        <input id="chatInput" placeholder="اكتب سؤالك هنا..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="btn btn-primary" onclick="sendChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة المرشد -->
+  <div class="section" id="tab-advisor">
+    <div class="card">
+      <h3 class="card-title">👨‍🏫 لوحة المرشد الأكاديمي</h3>
+      <table>
+        <tr><th>الطالب</th><th>المسار</th><th>الحالة</th><th>الإجراء</th></tr>
+        <tr><td>أحمد الكبيسي</td><td>العلمي</td><td><span class="badge badge-pending" id="advStatus">جديد</span></td><td><button class="btn btn-success" id="advBtn" onclick="approveRequest()">موافقة</button></td></tr>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var users={"2024001":{name:"أحمد محمد الكبيسي",role:"student",pass:"A123"},"advisor":{name:"المرشد الأكاديمي",role:"advisor",pass:"admin"}};
+
+function handleLogin(){
+  var id=document.getElementById('loginId').value.trim();
+  var pass=document.getElementById('loginPass').value.trim();
+  var u=users[id];
+  if(!u||u.pass!==pass){alert('الرقم أو كلمة السر غير صحيحة!');return;}
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-header').style.display='flex';
+  document.getElementById('main').style.display='block';
+  document.getElementById('userName').textContent=u.name;
+  document.getElementById('welcomeName').textContent=u.name;
+  if(u.role==='student'){
+    document.getElementById('sidebar').style.display='block';
+    switchTab('dash', document.querySelector('.nav-item'));
+    updateStatus();
+  }else{
+    document.getElementById('sidebar').style.display='none';
+    switchTab('advisor', null);
+  }
+}
+
+function switchTab(tabId, el){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  var target = document.getElementById('tab-' + tabId);
+  if(target) target.classList.add('active');
+  
+  if(el){
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  window.scrollTo(0,0);
+}
+
+function updateStatus(){
+  var st = localStorage.getItem('track_status') || 'لم يبدأ';
+  document.getElementById('statusVal').textContent = st;
+  var area = document.getElementById('actionArea');
+  if(st === 'قيد المراجعة'){
+    area.innerHTML = '<span class="badge badge-pending">⏳ قيد مراجعة المرشد</span> <button class="btn btn-danger" style="margin-right:8px;padding:6px 12px;" onclick="cancelReq()">تراجع</button>';
+    document.getElementById('sigArea').style.display = 'none';
+  } else if(st === 'بانتظار التوقيع'){
+    area.innerHTML = '<span class="badge badge-success">✅ تمت الموافقة</span>';
+    document.getElementById('sigArea').style.display = 'block';
+  } else if(st === 'مكتمل'){
+    area.innerHTML = '<span class="badge badge-success" style="background:#059669;color:white">🏆 معتمد نهائياً</span>';
+    document.getElementById('sigArea').style.display = 'none';
+  } else {
+    area.innerHTML = '<button class="btn btn-primary" onclick="sendToAdvisor()">إرسال الطلب للمرشد</button>';
+    document.getElementById('sigArea').style.display = 'none';
+  }
+}
+
+function sendToAdvisor(){
+  localStorage.setItem('track_status', 'قيد المراجعة');
+  updateStatus();
+  alert('✅ تم إرسال الطلب للمرشد بنجاح.');
+}
+
+function cancelReq(){
+  if(confirm('هل تريد التراجع عن الطلب؟')){
+    localStorage.setItem('track_status', 'لم يبدأ');
+    updateStatus();
+  }
+}
+
+function approveRequest(){
+  localStorage.setItem('track_status', 'بانتظار التوقيع');
+  document.getElementById('advStatus').className = 'badge badge-success';
+  document.getElementById('advStatus').textContent = 'تمت الموافقة';
+  document.getElementById('advBtn').disabled = true;
+  document.getElementById('advBtn').textContent = 'تمت ✓';
+  alert('✅ تمت الموافقة بنجاح. الآن يستطيع الطالب تحميل الاستمارة.');
+}
+
+function finishFinal(){
+  localStorage.setItem('track_status', 'مكتمل');
+  updateStatus();
+  alert('🎉 تم الاعتماد النهائي بنجاح!');
+}
+
+function toggleCond(id, btn){
+  var box = document.getElementById('cond-' + id);
+  var open = box.classList.toggle('open');
+  btn.textContent = open ? 'إخفاء الشروط' : 'عرض الشروط';
+}
+
+function sendChat(){
+  var inp = document.getElementById('chatInput');
+  var box = document.getElementById('chatBox');
+  var txt = inp.value.trim();
+  if(!txt) return;
+  box.innerHTML += '<div class="msg user">' + txt + '</div>';
+  inp.value = '';
+  setTimeout(function(){
+    var reply = "أرشح لك المسار العلمي لمعدلك الممتاز (92.5%).";
+    if(txt.includes('هندسة')) reply = "كلية الهندسة تتطلب معدل 85% فأكثر في المسار العلمي، وتوافقك معها 96%.";
+    else if(txt.includes('طب')) reply = "كلية الطب تتطلب معدل 90% فأكثر في المسار العلمي. معدلك 92.5% وأنت مؤهل ممتاز.";
+    box.innerHTML += '<div class="msg ai">' + reply + '</div>';
+    box.scrollTop = box.scrollHeight;
+  }, 400);
+}
+</script>
+</body>
+</html>
