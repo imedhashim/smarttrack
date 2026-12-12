@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartTrack v8</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--p:#1e3a8a;--s:#2563eb;--a:#047857;--bg:#f8fafc;--text:#1e293b;--bd:#e2e8f0;--mu:#475569;--dg:#b91c1c}
+*{box-sizing:border-box;font-family:'Tajawal',Tahoma,sans-serif;margin:0;padding:0}
+body{background:var(--bg);color:var(--text)}
+[hidden]{display:none!important}
+#login{position:fixed;inset:0;background:var(--p);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.lc{background:#fff;padding:28px;border-radius:24px;width:100%;max-width:400px}
+.lc h1{color:var(--p);text-align:center;margin-bottom:4px}
+.sub{text-align:center;color:var(--mu);margin-bottom:12px}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#fff}
+header{background:var(--p);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+.hb{background:none;border:1px solid #fff;color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+main{max-width:900px;margin:0 auto;padding:18px}
+.card{background:#fff;border-radius:18px;padding:20px;margin-bottom:16px;border:1px solid var(--bd)}
+.ct{color:var(--p);font-size:18px;margin-bottom:10px}
+.btn{padding:11px 20px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;background:var(--p);font-size:15px;margin-top:10px}
+.btn.ok{background:var(--a)}.btn.no{background:var(--dg)}.btn.full{width:100%}
+.msg{margin-top:8px;font-size:14px;min-height:1.3em}.msg.err{color:var(--dg)}.msg.good{color:var(--a)}
+.note{color:var(--mu);font-size:14px;line-height:1.8}
+.bd{padding:3px 10px;border-radius:10px;background:#fef9c3;color:#854d0e;font-weight:700;font-size:13px}
+.bd.g{background:#d1fae5;color:#065f46}.bd.o{background:#ffedd5;color:#9a3412}
+.item{border:1px solid var(--bd);border-radius:14px;padding:14px;margin-top:10px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{padding:9px;border-bottom:1px solid var(--bd);text-align:right}
+li{margin:6px 18px;line-height:1.7}
+</style>
+</head>
+<body>
+<div id="login">
+ <form class="lc" id="lf">
+  <h1>SmartTrack v8</h1><p class="sub">بوابة الإرشاد الأكاديمي</p>
+  <label for="u">الرمز (اسم المستخدم)</label><input id="u" autocomplete="username" required>
+  <label for="p">كلمة السر</label><input id="p" type="password" autocomplete="current-password" required>
+  <button class="btn full" type="submit">دخول</button>
+  <p class="msg" id="lm" role="alert"></p>
+  <p class="note">الحسابات تُنشأ من الإدارة برموز مستعارة، بلا أسماء حقيقية.</p>
+ </form>
+</div>
+<div id="app" hidden>
+ <header><b>SmartTrack v8 <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
+ <main id="main"></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+'use strict';
+var SB_URL = 'https://qcrfirvpxrbrtqadfqhm.supabase.co';
+var SB_KEY = 'sb_publishable_khOpWsxq24mEARblLpHrWg_9VRtSYiO';
+var sb = supabase.createClient(SB_URL, SB_KEY), me = null;
+var $ = function (id) { return document.getElementById(id); };
+var ST = { pending: ['قيد مراجعة المرشد', ''], approved: ['معتمد ✅', 'g'], rejected: ['أُعيد إليك بملاحظة ⚠️', 'o'] };
+var TERMS = ['S1-mid', 'S1-end', 'S2-mid', 'S2-end'];
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function mail(u) { u = u.trim().toLowerCase(); return u.indexOf('@') > 0 ? u : u + '@smarttrack.local'; }
+function msg(id, t, k) { var e = $(id); if (e) { e.textContent = t || ''; e.className = 'msg ' + (k || ''); } }
+function card(t, b) { return '<div class="card"><h3 class="ct">' + t + '</h3>' + b + '</div>'; }
+function opts(a, v, l) { return a.map(function (x) { return '<option value="' + esc(x[v]) + '">' + esc(x[l]) + '</option>'; }).join(''); }
+function badge(s) { var b = ST[s] || [s, '']; return '<span class="bd ' + b[1] + '">' + esc(b[0]) + '</span>'; }
+async function notify(uid, body) { await sb.from('notifications').insert({ user_id: uid, body: body }); }
+async function notifs() {
+  var r = await sb.from('notifications').select('body').eq('user_id', me.id).order('created_at', { ascending: false }).limit(8);
+  var d = r.data || [];
+  return card('🔔 الإشعارات', d.length ? '<ul>' + d.map(function (n) { return '<li>' + esc(n.body) + '</li>'; }).join('') + '</ul>' : '<p class="note">لا توجد إشعارات.</p>');
+}
+
+// ===== الدخول =====
+$('lf').onsubmit = async function (e) {
+  e.preventDefault(); msg('lm', 'جارٍ الدخول…');
+  var r = await sb.auth.signInWithPassword({ email: mail($('u').value), password: $('p').value });
+  if (r.error) return msg('lm', 'بيانات الدخول غير صحيحة.', 'err');
+  $('p').value = ''; msg('lm', ''); boot();
+};
+$('out').onclick = async function () { await sb.auth.signOut(); location.reload(); };
+async function boot() {
+  var s = await sb.auth.getSession(); if (!s.data.session) return;
+  var r = await sb.from('profiles').select('id,role,alias').eq('id', s.data.session.user.id).maybeSingle();
+  if (!r.data) { await sb.auth.signOut(); return msg('lm', 'الحساب غير مفعّل لدى الإدارة.', 'err'); }
+  me = r.data; $('login').hidden = true; $('app').hidden = false; $('who').textContent = '· ' + me.alias;
+  ({ student: vStudent, counselor: vCounselor, admin: vAdmin })[me.role]();
+}
+
+// ===== الطالب =====
+async function vStudent() {
+  var q = await Promise.all([
+    sb.from('subjects').select('id,name'),
+    sb.from('grades_latest').select('subject_id,term,score,created_at').eq('student_id', me.id),
+    sb.from('tracks').select('id,name,track_rules(subject_id,min_score)').eq('active', true),
+    sb.from('path_requests').select('id,status,reason,counselor_note,tracks(name)').eq('student_id', me.id).order('created_at', { ascending: false })
+  ]);
+  var subs = {}, cur = {}, when = {};
+  (q[0].data || []).forEach(function (s) { subs[s.id] = s.name; });
+  (q[1].data || []).forEach(function (g) { if (!when[g.subject_id] || g.created_at > when[g.subject_id]) { when[g.subject_id] = g.created_at; cur[g.subject_id] = g; } });
+  var tr = q[2].data || [], reqs = q[3].data || [], ids = Object.keys(cur);
+  var gh = ids.length ? '<div class="tw"><table><tr><th>المادة</th><th>الفترة</th><th>الدرجة</th></tr>' + ids.map(function (i) { return '<tr><td>' + esc(subs[i]) + '</td><td>' + esc(cur[i].term) + '</td><td>' + esc(cur[i].score) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="note">لم تُدخل الإدارة درجاتك بعد.</p>';
+  var th = tr.length ? tr.map(function (t) {
+    var rl = t.track_rules || [];
+    var body = rl.length ? '<ul>' + rl.map(function (r) {
+      var c = cur[r.subject_id], sc = c ? Number(c.score) : null, min = Number(r.min_score);
+      var ok = sc !== null && sc >= min;
+      return '<li>' + (ok ? '✅ ' : '⚠️ ') + esc(subs[r.subject_id]) + ': ' + (sc === null ? 'لا توجد درجة' : sc) + ' / المطلوب ' + min + (sc !== null && !ok ? ' (ينقصك ' + (min - sc).toFixed(1) + ')' : '') + '</li>';
+    }).join('') + '</ul>' : '<p class="note">لم تحدد الإدارة شروط هذا المسار بعد، فلا يمكن تقييم أهليتك.</p>';
+    return '<div class="item"><b>' + esc(t.name) + '</b>' + body + '</div>';
+  }).join('') + '<p class="note">المقارنة أعلاه معلومات للمساعدة، والقرار النهائي للمرشد.</p>' : '<p class="note">لم تُضف الإدارة مسارات بعد.</p>';
+  var has = reqs.some(function (r) { return r.status === 'pending'; });
+  var rf = has ? '<p class="note">لديك طلب قيد المراجعة.</p>' : '<label for="tk">المسار</label><select id="tk">' + opts(tr, 'id', 'name') + '</select><label for="rs">لماذا تختار هذا المسار؟</label><textarea id="rs" rows="3" maxlength="500"></textarea><button class="btn" id="send" type="button">إرسال للمرشد</button><p class="msg" id="sm"></p>';
+  var rh = reqs.length ? reqs.map(function (r) { return '<div class="item"><b>' + esc(r.tracks && r.tracks.name) + '</b> ' + badge(r.status) + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + '</div>'; }).join('') : '<p class="note">لا توجد طلبات.</p>';
+  $('main').innerHTML = card('📊 درجاتك', gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
+  if ($('send')) $('send').onclick = async function () {
+    if (!$('tk').value) return msg('sm', 'لا توجد مسارات متاحة.', 'err');
+    var r = await sb.from('path_requests').insert({ student_id: me.id, track_id: Number($('tk').value), reason: $('rs').value.trim() });
+    if (r.error) return msg('sm', 'تعذر الإرسال.', 'err');
+    var cs = await sb.from('counselor_students').select('counselor_id').eq('student_id', me.id);
+    for (var c of (cs.data || [])) await notify(c.counselor_id, 'طلب اختيار مسار جديد من ' + me.alias);
+    vStudent();
+  };
+}
+
+// ===== المرشد =====
+async function vCounselor() {
+  var r = await sb.from('path_requests').select('id,student_id,status,reason,tracks(name),profiles(alias)').order('created_at', { ascending: false });
+  var d = r.data || [];
+  var h = d.length ? d.map(function (x) {
+    var act = x.status === 'pending' ? '<label for="n' + x.id + '">ملاحظة (إلزامية عند الإعادة)</label><input id="n' + x.id + '" maxlength="300"><button class="btn ok" data-a="approved" data-id="' + x.id + '" data-s="' + x.student_id + '">اعتماد</button> <button class="btn no" data-a="rejected" data-id="' + x.id + '" data-s="' + x.student_id + '">إعادة بملاحظة</button>' : '';
+    return '<div class="item"><b>' + esc(x.profiles && x.profiles.alias) + '</b> ← ' + esc(x.tracks && x.tracks.name) + ' ' + badge(x.status) + '<p class="note">سبب الطالب: ' + esc(x.reason || '—') + '</p>' + act + '</div>';
+  }).join('') : '<p class="note">لا توجد طلبات من طلابك.</p>';
+  $('main').innerHTML = card('📋 طلبات الطلاب المسندين إليك', h + '<p class="msg" id="cm"></p>') + await notifs();
+  $('main').onclick = async function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    var id = Number(b.dataset.id), dec = b.dataset.a, note = $('n' + id).value.trim();
+    if (dec === 'rejected' && note.length < 3) return msg('cm', 'اكتب سبب الإعادة.', 'err');
+    var u = await sb.from('path_requests').update({ status: dec, counselor_note: note }).eq('id', id);
+    if (u.error) return msg('cm', 'تعذر الحفظ.', 'err');
+    await sb.from('request_decisions').insert({ request_id: id, counselor_id: me.id, decision: dec, note: note });
+    await notify(b.dataset.s, dec === 'approved' ? 'اعتمد المرشد مسارك.' : 'أعاد المرشد طلبك بملاحظة.');
+    vCounselor();
+  };
+}
+
+// ===== الإدارة =====
+async function vAdmin() {
+  var q = await Promise.all([sb.from('tracks').select('id,name'), sb.from('subjects').select('id,name'), sb.from('profiles').select('alias,role').order('role')]);
+  var tr = q[0].data || [], su = q[1].data || [], us = q[2].data || [];
+  var f1 = '<label for="na">الرمز (حروف إنجليزية وأرقام، مثل s017)</label><input id="na" autocapitalize="none"><label for="np">كلمة السر (8 أحرف فأكثر)</label><input id="np" type="text"><label for="nr">الدور</label><select id="nr"><option value="student">طالب</option><option value="counselor">مرشد</option></select><label for="nc">رمز المرشد (للطالب فقط، اختياري)</label><input id="nc" autocapitalize="none"><button class="btn" id="mk" type="button">إنشاء الحساب</button><p class="msg" id="m1"></p><p class="note">لا تكتب أسماء حقيقية. احتفظ بجدول الرمز والاسم خارج المنصة.</p>';
+  var f2 = '<label for="rt">المسار</label><select id="rt">' + opts(tr, 'id', 'name') + '</select><label for="rsb">المادة</label><select id="rsb">' + opts(su, 'id', 'name') + '</select><label for="rm">الحد الأدنى (0-100) من المصدر الرسمي</label><input id="rm" type="number" min="0" max="100" step="0.1"><button class="btn" id="mr" type="button">حفظ الشرط</button><p class="msg" id="m2"></p>';
+  var f3 = '<label for="ga">رمز الطالب</label><input id="ga" autocapitalize="none"><label for="gs">المادة</label><select id="gs">' + opts(su, 'id', 'name') + '</select><label for="gt">الفترة</label><select id="gt">' + TERMS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select><label for="gv">الدرجة (0-100)</label><input id="gv" type="number" min="0" max="100" step="0.1"><button class="btn" id="mg" type="button">إضافة الدرجة</button><p class="msg" id="m3"></p><p class="note">الدرجة الجديدة لا تحذف القديمة؛ يبقى التاريخ محفوظاً.</p>';
+  var ul = '<ul>' + us.map(function (u) { return '<li>' + esc(u.alias) + ' — ' + esc(u.role) + '</li>'; }).join('') + '</ul>';
+  $('main').innerHTML = card('👤 إنشاء حساب', f1) + card('📐 شروط المسارات', f2) + card('📝 إدخال درجة', f3) + card('المستخدمون (' + us.length + ')', ul);
+  async function idOf(a) { var r = await sb.from('profiles').select('id').eq('alias', a.trim().toLowerCase()).maybeSingle(); return r.data ? r.data.id : null; }
+  $('mk').onclick = async function () {
+    var a = $('na').value.trim().toLowerCase(), p = $('np').value, role = $('nr').value;
+    if (!/^[a-z0-9._-]{3,30}$/.test(a)) return msg('m1', 'الرمز: حروف إنجليزية وأرقام فقط.', 'err');
+    if (p.length < 8) return msg('m1', 'كلمة السر قصيرة.', 'err');
+    var cid = null;
+    if ($('nc').value.trim()) { cid = await idOf($('nc').value); if (!cid) return msg('m1', 'رمز المرشد غير موجود.', 'err'); }
+    var c = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+    var r = await c.auth.signUp({ email: mail(a), password: p });
+    if (r.error || !r.data.user) return msg('m1', 'تعذر الإنشاء (الرمز مستخدم، أو تأكيد البريد ما زال مفعّلاً).', 'err');
+    var pr = await sb.from('profiles').insert({ id: r.data.user.id, role: role, alias: a });
+    if (pr.error) return msg('m1', 'أُنشئ الدخول لكن تعذر إنشاء الملف.', 'err');
+    if (cid && role === 'student') await sb.from('counselor_students').insert({ counselor_id: cid, student_id: r.data.user.id });
+    vAdmin();
+  };
+  $('mr').onclick = async function () {
+    var m = Number($('rm').value); if ($('rm').value === '' || !(m >= 0 && m <= 100)) return msg('m2', 'أدخل رقماً بين 0 و100.', 'err');
+    var r = await sb.from('track_rules').upsert({ track_id: Number($('rt').value), subject_id: Number($('rsb').value), min_score: m });
+    msg('m2', r.error ? 'تعذر الحفظ.' : 'تم الحفظ.', r.error ? 'err' : 'good');
+  };
+  $('mg').onclick = async function () {
+    var v = Number($('gv').value); if ($('gv').value === '' || !(v >= 0 && v <= 100)) return msg('m3', 'أدخل درجة بين 0 و100.', 'err');
+    var sid = await idOf($('ga').value); if (!sid) return msg('m3', 'رمز الطالب غير موجود.', 'err');
+    var r = await sb.from('grades').insert({ student_id: sid, subject_id: Number($('gs').value), term: $('gt').value, score: v });
+    if (r.error) return msg('m3', 'تعذر الحفظ.', 'err');
+    await notify(sid, 'صدرت درجة جديدة في ملفك.'); msg('m3', 'تمت الإضافة.', 'good');
+  };
+}
+boot();
+</script>
+</body>
+</html>
