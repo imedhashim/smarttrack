@@ -6,163 +6,417 @@
 <title>SmartTrack v7 - النظام المتكامل</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--p:#1e3a8a;--s:#2563eb;--a:#10b981;--bg:#f8fafc;--text:#1e293b;--border:#e2e8f0}
-*{box-sizing:border-box;font-family:'Tajawal',sans-serif;margin:0;padding:0}
+:root{--p:#1e3a8a;--s:#2563eb;--a:#047857;--bg:#f8fafc;--text:#1e293b;--border:#e2e8f0;--muted:#475569;--danger:#b91c1c}
+*{box-sizing:border-box;font-family:'Tajawal',Tahoma,sans-serif;margin:0;padding:0}
 body{background:var(--bg);color:var(--text)}
+[hidden]{display:none!important}
 
-/* شاشة تسجيل الدخول */
-#login-scr{position:fixed;inset:0;background:var(--p);display:flex;align-items:center;justify-content:center;z-index:9999}
-.login-card{background:#fff;padding:40px;border-radius:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
-.login-card input{width:100%;padding:14px;margin-bottom:12px;border:1px solid #ddd;border-radius:12px;font-size:16px;outline:none}
+/* الدخول */
+#login-scr{position:fixed;inset:0;background:var(--p);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;overflow:auto}
+.login-card{background:#fff;padding:32px;border-radius:24px;width:100%;max-width:400px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.login-card h1{color:var(--p);margin-bottom:4px;text-align:center}
+.login-card .sub{margin-bottom:18px;color:var(--muted);text-align:center}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#fff}
+input:focus-visible,select:focus-visible,.btn:focus-visible,.nav-btn:focus-visible,.hd-btn:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.demo{background:#e0e7ff;color:#312e81;padding:10px 12px;border-radius:10px;font-size:13px;margin-top:14px;line-height:1.7}
 
-/* الهيكل الرئيسي */
-header{background:var(--p);color:#fff;padding:15px 25px;display:none;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
-.app-layout{display:none;min-height:calc(100vh - 60px)}
-.sidebar{width:250px;background:#fff;border-left:1px solid var(--border);padding:20px 10px;display:none}
-.main-area{flex:1;padding:30px;max-width:1100px;margin:0 auto}
-
-.nav-btn{width:100%;padding:14px;border:none;background:transparent;text-align:right;font-weight:700;cursor:pointer;border-radius:12px;color:#64748b;margin-bottom:5px;display:flex;align-items:center;gap:10px}
-.nav-btn:hover, .nav-btn.active{background:#eff6ff;color:var(--p)}
-
-.card{background:#fff;border-radius:20px;padding:25px;margin-bottom:20px;border:1px solid var(--border);box-shadow:0 4px 6px rgba(0,0,0,0.02)}
-.card-title{font-size:19px;font-weight:800;color:var(--p);margin-bottom:15px}
-.btn{padding:12px 25px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;width:100%}
-
-.section{display:none} .section.active{display:block}
-.bar{height:10px;background:#eee;border-radius:10px;overflow:hidden;margin:10px 0}
-.fill{height:100%;background:var(--s);transition:1s width}
-
-@media(max-width:768px){.app-layout{flex-direction:column}.sidebar{width:100%;display:flex;overflow-x:auto;padding:10px;gap:6px}}
+/* الهيكل */
+header{background:var(--p);color:#fff;padding:14px 22px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.hd-btn{background:none;border:1px solid #fff;color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+.app-layout{display:flex;min-height:calc(100vh - 60px)}
+.sidebar{width:250px;background:#fff;border-left:1px solid var(--border);padding:20px 10px;flex-shrink:0}
+.main-area{flex:1;min-width:0;padding:28px;max-width:1100px;margin:0 auto}
+.nav-btn{width:100%;padding:14px;border:none;background:transparent;text-align:right;font-weight:700;cursor:pointer;border-radius:12px;color:#475569;margin-bottom:5px;font-size:15px}
+.nav-btn:hover,.nav-btn[aria-selected="true"]{background:#eff6ff;color:var(--p)}
+.card{background:#fff;border-radius:20px;padding:24px;margin-bottom:20px;border:1px solid var(--border);box-shadow:0 4px 6px rgba(0,0,0,.02)}
+.card-title{font-size:19px;font-weight:800;color:var(--p);margin-bottom:14px}
+.hero{color:#fff}.hero h2{margin-bottom:6px}
+.btn{padding:12px 22px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;background:var(--p);font-size:15px}
+.btn.full{width:100%}.btn.ok{background:var(--a)}.btn.no{background:var(--danger)}.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--p)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.bar{height:10px;background:#e2e8f0;border-radius:10px;overflow:hidden;margin:6px 0 4px}
+.fill{height:100%;background:var(--s)}
+.section{display:none}.section.active{display:block}
+.msg{margin-top:10px;font-size:14px;min-height:1.3em}.msg.err{color:var(--danger)}.msg.good{color:var(--a)}
+.badge{padding:4px 10px;border-radius:10px;background:#fef9c3;color:#854d0e;font-weight:700;display:inline-block}
+.badge.green{background:#d1fae5;color:#065f46}.badge.orange{background:#ffedd5;color:#9a3412}.badge.grey{background:#e2e8f0;color:#334155}
+.rec{background:#eff6ff;padding:18px;border-radius:16px;border:1px solid var(--s);margin-bottom:14px}
+.rec h3{color:var(--p);margin-bottom:6px}
+.note{color:var(--muted);font-size:14px;line-height:1.7}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;border-bottom:1px solid var(--border);text-align:right}
+th{background:#f8fafc;color:var(--muted)}
+@media(max-width:768px){
+  .app-layout{flex-direction:column}
+  .sidebar{width:100%;display:flex;overflow-x:auto;padding:10px;gap:6px;border-left:0;border-bottom:1px solid var(--border)}
+  .nav-btn{width:auto;white-space:nowrap;margin-bottom:0}
+  .main-area{padding:16px}
+}
 </style>
 </head>
 <body>
 
 <!-- شاشة الدخول -->
 <div id="login-scr">
-  <div class="login-card">
-    <h1 style="color:var(--p);margin-bottom:5px">SmartTrack v7</h1>
-    <p style="margin-bottom:25px;color:#666">بوابة الإرشاد الأكاديمي الرقمية</p>
-    <input id="uId" placeholder="الرقم الأكاديمي">
-    <input id="uPass" type="password" placeholder="كلمة السر">
-    <button class="btn" style="background:var(--p)" onclick="handleLogin()">دخول النظام</button>
-    <p style="font-size:11px;color:#94a3b8;margin-top:15px">طالب: 2024 / 123 | مرشد: advisor / admin</p>
-  </div>
+  <form class="login-card" id="loginForm" autocomplete="off">
+    <h1>SmartTrack v7</h1>
+    <p class="sub">بوابة الإرشاد الأكاديمي الرقمية</p>
+    <label for="uId">الرقم الأكاديمي / اسم المستخدم</label>
+    <input id="uId" autocomplete="username" required>
+    <label for="uPass">كلمة السر</label>
+    <input id="uPass" type="password" autocomplete="current-password" required>
+    <button class="btn full" style="margin-top:16px" type="submit">دخول النظام</button>
+    <p class="msg err" id="loginMsg" role="alert"></p>
+    <div class="demo"><b>نسخة تجريبية:</b> الحسابات التالية للعرض فقط، وهي مكتوبة داخل الصفحة فلا توفّر أماناً حقيقياً.<br>طالب: 2024 / 123 · مرشد: advisor / admin · إدارة: admin / admin</div>
+  </form>
 </div>
 
-<!-- الهيدر -->
-<header id="header">
-  <div style="font-weight:800;font-size:18px">SmartTrack v7</div>
-  <button onclick="location.reload()" style="background:none;border:1px solid #fff;color:#fff;padding:5px 12px;border-radius:8px;cursor:pointer">خروج</button>
+<header id="header" hidden>
+  <div style="font-weight:800;font-size:18px">SmartTrack v7 <span id="who" style="font-weight:400;font-size:14px;margin-right:10px"></span></div>
+  <button class="hd-btn" id="btnLogout" type="button">خروج</button>
 </header>
 
-<div class="app-layout" id="app-layout">
-  <!-- القائمة -->
-  <nav class="sidebar" id="sidebar">
-    <button class="nav-btn active" onclick="showTab('dash', this)">🏠 لوحة المعلومات</button>
-    <button class="nav-btn" onclick="showTab('grades', this)">📊 التحليل الذكي للدرجات</button>
-    <button class="nav-btn" onclick="showTab('unis', this)">🎓 كليات قطر</button>
-    <button class="nav-btn" onclick="showTab('book', this)">📅 حجز جلسة إرشادية</button>
-  </nav>
-
+<div class="app-layout" id="app" hidden>
+  <nav class="sidebar" id="nav" aria-label="القائمة" role="tablist"></nav>
   <main class="main-area">
-    
-    <!-- الطالب -->
-    <div id="tab-dash" class="section">
-      <div class="card" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff">
-        <h2>مرحباً، أحمد محمد الكبيسي</h2><p>تم تحليل بياناتك بواسطة الذكاء الاصطناعي بنجاح.</p>
+
+    <!-- ===== الطالب ===== -->
+    <div id="tab-dash" class="section" role="tabpanel">
+      <div class="card hero" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6)">
+        <h2>مرحباً، <span id="stName"></span></h2>
+        <p>درجات تجريبية قابلة للتعديل لتجربة الترشيح. لا يوجد ذكاء اصطناعي هنا؛ الترشيح قاعدة حسابية بسيطة.</p>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">📊 درجاتك (نسب مئوية، تجريبية)</h3>
+        <div class="grid">
+          <div><label for="g-math">الرياضيات</label><input id="g-math" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+          <div><label for="g-sci">العلوم</label><input id="g-sci" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+          <div><label for="g-eng">اللغة الإنجليزية</label><input id="g-eng" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+          <div><label for="g-ict">الحوسبة وتكنولوجيا المعلومات</label><input id="g-ict" type="number" min="0" max="100" step="0.1" inputmode="decimal"></div>
+        </div>
+        <p class="msg" id="gradeMsg" role="status"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">🚀 الترشيح المبدئي للمسار</h3>
+        <div class="rec"><h3 id="recTitle"></h3><p id="recText"></p></div>
+        <p class="note">القاعدة المستخدمة: متوسط مواد المسار ≥ <span id="thr"></span>%. هذا افتراض تجريبي غير معتمد رسمياً، والترشيح للنقاش مع المرشد وليس قراراً.</p>
+        <label for="trackSel">المسار الذي ترغب باعتماده</label>
+        <select id="trackSel"></select>
+        <div class="row"><button class="btn" id="btnSendPath" type="button">إرسال للمرشد للاعتماد</button></div>
+        <p class="msg" id="pathMsg" role="status"></p>
+        <p>حالة الطلب: <span id="pathBadge" class="badge grey">لم يُرسل</span></p>
+        <p class="note" id="pathNote"></p>
+      </div>
+    </div>
+
+    <div id="tab-grades" class="section" role="tabpanel">
+      <div class="card">
+        <h3 class="card-title">📈 تحليل درجاتك</h3>
+        <div id="bars"></div>
+        <p class="note" id="avgLine"></p>
+      </div>
+    </div>
+
+    <div id="tab-unis" class="section" role="tabpanel">
+      <div class="card">
+        <h3 class="card-title">🎓 الكليات والمسارات</h3>
+        <div class="tablewrap"><table>
+          <thead><tr><th scope="col">الكلية</th><th scope="col">المسار المعتاد</th></tr></thead>
+          <tbody>
+            <tr><td>الطب والصيدلة والعلوم الصحية</td><td>العلمي</td></tr>
+            <tr><td>الهندسة</td><td>العلمي (وقد تقبل التكنولوجي بشروط)</td></tr>
+            <tr><td>تكنولوجيا المعلومات والحوسبة</td><td>التكنولوجي أو العلمي</td></tr>
+            <tr><td>القانون والتربية والآداب والإدارة</td><td>الأدبي</td></tr>
+          </tbody>
+        </table></div>
+        <p class="note" style="margin-top:12px">جدول إرشادي عام. لم أضع نسب قبول لأنها تتغير كل عام وتختلف بين الكليات؛ راجع شروط القبول المنشورة لدى جامعة قطر قبل أي قرار.</p>
+      </div>
+    </div>
+
+    <div id="tab-book" class="section" role="tabpanel">
+      <div class="card">
+        <h3 class="card-title">📅 حجز جلسة مع المرشد</h3>
+        <label for="stuTime">الموعد المقترح (أحد–خميس، 07:00–14:00)</label>
+        <input type="datetime-local" id="stuTime">
+        <div class="row"><button class="btn" id="btnBook" type="button">تأكيد حجز الجلسة</button></div>
+        <p class="msg" id="bookMsg" role="status"></p>
+        <p>حالة الحجز: <span id="bookBadge" class="badge grey">لم يحجز بعد</span></p>
+        <p class="note" id="bookShown"></p>
+        <div class="row" id="counterActions" hidden>
+          <button class="btn ok" id="btnAcceptCounter" type="button">قبول الموعد المقترح</button>
+          <button class="btn ghost" id="btnCancel" type="button">إلغاء الحجز</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== المرشد ===== -->
+    <div id="tab-adv" class="section" role="tabpanel">
+      <div class="card hero" style="background:var(--a)"><h2>لوحة المرشد الأكاديمي</h2><p>الطلبات الواردة من الطالب التجريبي.</p></div>
+      <div class="card">
+        <h3 class="card-title">📋 طلب اعتماد المسار</h3>
+        <p id="advPath">لا يوجد طلب.</p>
+        <label for="advReturnNote">ملاحظة للطالب عند الإعادة</label>
+        <input id="advReturnNote" maxlength="300">
+        <div class="row">
+          <button class="btn ok" id="btnApprovePath" type="button">اعتماد</button>
+          <button class="btn no" id="btnReturnPath" type="button">إعادة للطالب بملاحظة</button>
+        </div>
+        <p class="msg" id="advPathMsg" role="status"></p>
       </div>
       <div class="card">
-        <h3 class="card-title">🚀 التوصية الذكية للمسار</h3>
-        <div style="background:#eff6ff;padding:22px;border-radius:18px;border:1px solid var(--s)">
-            <h2 style="color:var(--s)">المسار العلمي (المتقدم)</h2>
-            <p><b>نسبة التوافق:</b> 96%</p>
-            <p style="font-size:14px;color:#666;margin-top:5px">بناءً على تفوقك في الرياضيات والعلوم.</p>
+        <h3 class="card-title">📅 طلب الحجز</h3>
+        <p id="advBook">لا يوجد حجز.</p>
+        <div class="row">
+          <button class="btn ok" id="btnApprove" type="button">تأكيد الموعد</button>
+          <button class="btn ghost" id="btnModify" type="button">اقتراح موعد بديل</button>
         </div>
-        <button class="btn" style="background:var(--p)" onclick="alert('تم إرسال الطلب للمرشد!')">اعتماد المسار وإرساله للمرشد</button>
+        <div id="modifyBox" hidden style="margin-top:12px">
+          <label for="advNewTime">الموعد البديل</label>
+          <input type="datetime-local" id="advNewTime">
+          <div class="row"><button class="btn" id="btnSendCounter" type="button">إرسال للطالب</button></div>
+        </div>
+        <p class="msg" id="advMsg" role="status"></p>
       </div>
     </div>
 
-    <div id="tab-grades" class="section">
-        <div class="card">
-            <h3 class="card-title">📊 تحليل درجات الصف العاشر</h3>
-            <p>الرياضيات (95%)</p><div class="bar"><div class="fill" style="width:95%"></div></div>
-            <p>العلوم (94%)</p><div class="bar"><div class="fill" style="width:94%;background:var(--a)"></div></div>
-            <p>الإنجليزية (88%)</p><div class="bar"><div class="fill" style="width:88%;background:var(--p)"></div></div>
-        </div>
-    </div>
-
-    <div id="tab-unis" class="section">
-        <div class="card">
-            <h3 class="card-title">🎓 كليات جامعة قطر المتاحة لك</h3>
-            <p><b>كلية الهندسة:</b> تتطلب مسار علمي | معدل 85% ✅</p><hr style="margin:10px 0">
-            <p><b>كلية الطب:</b> تتطلب مسار علمي | معدل 90% ✅</p>
-        </div>
-    </div>
-
-    <div id="tab-book" class="section">
-        <div class="card">
-            <h3 class="card-title">📅 حجز موعد مع المرشد</h3>
-            <input type="datetime-local" style="width:100%;padding:10px;margin-bottom:15px;border-radius:10px;border:1px solid #ddd">
-            <button class="btn" style="background:var(--p)">تأكيد حجز الجلسة</button>
-        </div>
-    </div>
-
-    <!-- المرشد -->
-    <div id="tab-adv" class="section">
-        <div class="card" style="background:var(--a);color:#fff"><h2>لوحة المرشد الأكاديمي</h2></div>
-        <div class="card"><h3>📋 طلبات المسارات</h3><p>أحمد الكبيسي: المسار العلمي (96%) - <button style="background:var(--a);color:#fff;border:none;padding:5px 12px;border-radius:8px" onclick="alert('تم الاعتماد!')">موافقة</button></p></div>
-    </div>
-
-    <!-- الإدارة -->
-    <div id="tab-adm" class="section">
-        <div class="card"><h2>⚙️ لوحة الإدارة</h2><button class="btn" style="background:var(--p);margin-top:15px" onclick="alert('تم استيراد الكشوف!')">📁 استيراد كشوف الطلاب (CSV)</button></div>
+    <!-- ===== الإدارة ===== -->
+    <div id="tab-adm" class="section" role="tabpanel">
+      <div class="card hero" style="background:#312e81"><h2>⚙️ لوحة الإدارة</h2><p>ملخص حالة الطالب التجريبي.</p></div>
+      <div class="card">
+        <h3 class="card-title">الملخص</h3>
+        <div class="grid" id="admStats"></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title">📁 فحص ملف كشف الدرجات (CSV)</h3>
+        <label for="csvFile">اختر ملف CSV بترميز UTF-8</label>
+        <input type="file" id="csvFile" accept=".csv,text/csv">
+        <p class="msg" id="csvMsg" role="status"></p>
+        <p class="note">معاينة محلية في متصفحك فقط: لا يُرفع الملف ولا يُحفظ. الاستيراد الفعلي يحتاج خادماً.</p>
+      </div>
     </div>
 
   </main>
 </div>
 
 <script>
-function handleLogin() {
-  const id = document.getElementById('uId').value.trim();
-  const pass = document.getElementById('uPass').value.trim();
+'use strict';
+// ===== الإعدادات (افتراضات تجريبية قابلة للتعديل) =====
+var THRESH = 85;                       // حد الترشيح (غير معتمد رسمياً)
+var SCHOOL_DAYS = [0, 1, 2, 3, 4];     // الأحد–الخميس
+var OPEN_H = 7, CLOSE_H = 14;
+var TRACKS = ['المسار العلمي', 'المسار التكنولوجي', 'المسار الأدبي'];
+var USERS = {
+  '2024':    { pass: '123',   role: 'student', name: 'الطالب التجريبي' },
+  'advisor': { pass: 'admin', role: 'advisor', name: 'المرشد التجريبي' },
+  'admin':   { pass: 'admin', role: 'admin',   name: 'الإدارة التجريبية' }
+};
+var NAVS = {
+  student: [['dash', '🏠 لوحة المعلومات'], ['grades', '📊 تحليل الدرجات'], ['unis', '🎓 الكليات'], ['book', '📅 حجز جلسة']],
+  advisor: [['adv', '📋 الطلبات']],
+  admin:   [['adm', '⚙️ الإدارة']]
+};
+var KEY = 'st7_state';
+var $ = function (id) { return document.getElementById(id); };
+function pad(n) { return String(n).padStart(2, '0'); }
 
-  if (id === '2024' && pass === '123') {
-    start('student');
-  } else if (id === 'advisor' && pass === 'admin') {
-    start('advisor');
-  } else if (id === 'admin' && pass === 'admin') {
-    start('admin');
-  } else {
-    alert('بيانات خطأ!');
-  }
+// ===== الحالة (تُحفظ في المتصفح إن أمكن) =====
+var mem = null;
+function defaults() { return { grades: { math: 95, sci: 94, eng: 88, ict: 90 }, path: { status: 'none', track: '', note: '' }, booking: null }; }
+function load() {
+  try { var s = localStorage.getItem(KEY); if (s) { var o = JSON.parse(s); if (o && o.grades && o.path) return o; } } catch (e) { if (mem) return mem; }
+  return mem || defaults();
+}
+function save(o) { mem = o; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } }
+
+function say(el, text, kind) { el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+function fmtTime(t) {
+  var d = new Date(t); if (isNaN(d)) return String(t);
+  return d.toLocaleString('ar-QA', { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function localNow() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function checkTime(v) {
+  if (!v) return 'اختر الموعد أولاً.';
+  var d = new Date(v); if (isNaN(d)) return 'الموعد غير صالح.';
+  if (d.getTime() <= Date.now()) return 'اختر موعداً في المستقبل.';
+  if (SCHOOL_DAYS.indexOf(d.getDay()) < 0) return 'الموعد يجب أن يكون من الأحد إلى الخميس.';
+  var m = d.getHours() * 60 + d.getMinutes();
+  if (m < OPEN_H * 60 || m > CLOSE_H * 60) return 'الموعد يجب أن يكون بين ' + pad(OPEN_H) + ':00 و' + pad(CLOSE_H) + ':00.';
+  return '';
+}
+function setBadge(el, text, cls) { el.textContent = text; el.className = 'badge ' + (cls || ''); }
+
+// ===== الترشيح =====
+function avg(a) { var s = 0; for (var i = 0; i < a.length; i++) { if (typeof a[i] !== 'number' || isNaN(a[i])) return null; s += a[i]; } return s / a.length; }
+function recommend(g) {
+  var sci = avg([g.math, g.sci, g.eng]), tech = avg([g.math, g.eng, g.ict]);
+  if (sci === null && tech === null) return { track: null, sci: sci, tech: tech };
+  var best = null;
+  if (sci !== null && sci >= THRESH) best = ['المسار العلمي', sci];
+  if (tech !== null && tech >= THRESH && (!best || tech > best[1])) best = ['المسار التكنولوجي', tech];
+  return { track: best ? best[0] : null, sci: sci, tech: tech };
+}
+function num(v) { if (v === '' || v == null) return NaN; var n = Number(v); return (isFinite(n) && n >= 0 && n <= 100) ? n : NaN; }
+
+// ===== الجلسة والتنقل =====
+var role = null;
+$('loginForm').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var id = $('uId').value.trim(), pw = $('uPass').value;
+  var u = Object.prototype.hasOwnProperty.call(USERS, id) ? USERS[id] : null;
+  if (!u || u.pass !== pw) { say($('loginMsg'), 'بيانات الدخول غير صحيحة.', 'err'); $('uPass').value = ''; return; }
+  say($('loginMsg'), ''); $('uPass').value = ''; $('uId').value = '';
+  start(u);
+});
+$('btnLogout').addEventListener('click', function () {
+  role = null; $('login-scr').hidden = false; $('header').hidden = true; $('app').hidden = true; $('uId').focus();
+});
+function start(u) {
+  role = u.role; $('who').textContent = '· ' + u.name; $('stName').textContent = u.name;
+  $('login-scr').hidden = true; $('header').hidden = false; $('app').hidden = false;
+  var nav = $('nav'); while (nav.firstChild) nav.removeChild(nav.firstChild);
+  NAVS[role].forEach(function (n, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-btn'; b.textContent = n[1];
+    b.setAttribute('role', 'tab'); b.dataset.tab = n[0]; b.setAttribute('aria-selected', 'false');
+    b.addEventListener('click', function () { showTab(n[0]); });
+    nav.appendChild(b);
+  });
+  nav.hidden = NAVS[role].length < 2;
+  showTab(NAVS[role][0][0]);
+}
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(function (s) { s.classList.remove('active'); });
+  $('tab-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'); });
+  window.scrollTo(0, 0); render();
 }
 
-function start(role) {
-  document.getElementById('login-scr').style.display = 'none';
-  document.getElementById('header').style.display = 'flex';
-  document.getElementById('app-layout').style.display = 'flex';
+// ===== العرض =====
+function render() {
+  if (!role) return;
+  var st = load();
+  if (role === 'student') renderStudent(st); else if (role === 'advisor') renderAdvisor(st); else renderAdmin(st);
+}
+var PATH_BADGE = { none: ['لم يُرسل', 'grey'], pending: ['قيد المراجعة', ''], approved: ['معتمد ✅', 'green'], returned: ['أُعيد إليك بملاحظة ⚠️', 'orange'] };
+var BOOK_BADGE = { pending: ['قيد الانتظار', ''], confirmed: ['مؤكد ✅', 'green'], counter: ['مقترح موعد جديد ⚠️', 'orange'] };
 
-  if (role === 'student') {
-    document.getElementById('sidebar').style.display = 'block';
-    showTab('dash', document.querySelector('.nav-btn'));
-  } else if (role === 'advisor') {
-    document.getElementById('sidebar').style.display = 'none';
-    showTab('adv', null);
-  } else if (role === 'admin') {
-    document.getElementById('sidebar').style.display = 'none';
-    showTab('adm', null);
-  }
+function renderStudent(st) {
+  var g = st.grades;
+  [['math', 'g-math'], ['sci', 'g-sci'], ['eng', 'g-eng'], ['ict', 'g-ict']].forEach(function (p) {
+    var el = $(p[1]); if (document.activeElement !== el) el.value = (g[p[0]] === '' || g[p[0]] == null) ? '' : g[p[0]];
+  });
+  $('thr').textContent = THRESH;
+  var r = recommend(g);
+  if (r.track) { $('recTitle').textContent = 'ترشيح مبدئي: ' + r.track; $('recText').textContent = 'متوسط مواد هذا المسار ' + (r.track === 'المسار العلمي' ? r.sci : r.tech).toFixed(1) + '%.'; }
+  else if (r.sci === null && r.tech === null) { $('recTitle').textContent = 'أكمل درجاتك أولاً'; $('recText').textContent = 'أدخل نسباً بين 0 و100 لتظهر النتيجة.'; }
+  else { $('recTitle').textContent = 'لا يوجد ترشيح تلقائي'; $('recText').textContent = 'لم يبلغ متوسط أي مسار الحد المستخدم. ناقش خياراتك مع المرشد.'; }
+  var sel = $('trackSel');
+  if (!sel.options.length) TRACKS.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
+  if (st.path.track) sel.value = st.path.track; else if (r.track && document.activeElement !== sel) sel.value = r.track;
+  var pb = PATH_BADGE[st.path.status]; setBadge($('pathBadge'), pb[0], pb[1]);
+  $('pathNote').textContent = st.path.status === 'returned' && st.path.note ? 'ملاحظة المرشد: ' + st.path.note : (st.path.status === 'approved' ? 'المسار المعتمد: ' + st.path.track : '');
+  $('btnSendPath').disabled = st.path.status === 'pending' || st.path.status === 'approved';
+  // التحليل
+  var bars = $('bars'); while (bars.firstChild) bars.removeChild(bars.firstChild);
+  [['الرياضيات', g.math], ['العلوم', g.sci], ['اللغة الإنجليزية', g.eng], ['الحوسبة', g.ict]].forEach(function (x) {
+    var v = num(x[1]); var p = document.createElement('p'); p.textContent = x[0] + ': ' + (isNaN(v) ? 'غير مُدخلة' : v + '%'); bars.appendChild(p);
+    var b = document.createElement('div'); b.className = 'bar'; var f = document.createElement('div'); f.className = 'fill'; f.style.width = (isNaN(v) ? 0 : v) + '%'; b.appendChild(f); bars.appendChild(b);
+  });
+  $('avgLine').textContent = (r.sci !== null ? 'متوسط مواد العلمي: ' + r.sci.toFixed(1) + '%' : '') + (r.tech !== null ? ' · متوسط مواد التكنولوجي: ' + r.tech.toFixed(1) + '%' : '');
+  // الحجز
+  var b = st.booking;
+  if (b) { var bb = BOOK_BADGE[b.status]; setBadge($('bookBadge'), bb[0], bb[1]); } else setBadge($('bookBadge'), 'لم يحجز بعد', 'grey');
+  $('bookShown').textContent = b ? 'الموعد: ' + fmtTime(b.time) : '';
+  $('counterActions').hidden = !(b && b.status === 'counter');
+  $('btnBook').disabled = !!(b && b.status !== 'confirmed');
+}
+function renderAdvisor(st) {
+  var p = st.path;
+  $('advPath').textContent = p.status === 'none' ? 'لا يوجد طلب.' : 'الطالب التجريبي طلب: ' + p.track + ' — الحالة: ' + PATH_BADGE[p.status][0];
+  $('btnApprovePath').disabled = p.status !== 'pending'; $('btnReturnPath').disabled = p.status !== 'pending';
+  var b = st.booking;
+  $('advBook').textContent = b ? 'الموعد: ' + fmtTime(b.time) + ' — الحالة: ' + BOOK_BADGE[b.status][0] : 'لا يوجد حجز.';
+  $('btnApprove').disabled = !(b && b.status === 'pending');
+  $('btnModify').disabled = !(b && (b.status === 'pending' || b.status === 'confirmed'));
+}
+function renderAdmin(st) {
+  var box = $('admStats'); while (box.firstChild) box.removeChild(box.firstChild);
+  [['حالة اعتماد المسار', PATH_BADGE[st.path.status][0] + (st.path.status === 'approved' ? ' (' + st.path.track + ')' : '')],
+   ['حالة الحجز', st.booking ? BOOK_BADGE[st.booking.status][0] : 'لا يوجد']].forEach(function (x) {
+    var d = document.createElement('div'); d.className = 'rec'; var h = document.createElement('h3'); h.textContent = x[0]; var p = document.createElement('p'); p.textContent = x[1]; d.appendChild(h); d.appendChild(p); box.appendChild(d);
+  });
 }
 
-function showTab(id, btn) {
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  if (btn) {
-    document.querySelectorAll('.nav-btn').forEach(n => n.classList.remove('active'));
-    btn.classList.add('active');
-  }
-  window.scrollTo(0,0);
-}
+// ===== الطالب: الأحداث =====
+['math', 'sci', 'eng', 'ict'].forEach(function (k) {
+  $('g-' + k).addEventListener('input', function () {
+    var st = load(), raw = this.value.trim(), n = num(raw);
+    if (raw !== '' && isNaN(n)) { say($('gradeMsg'), 'أدخل نسبة بين 0 و100.', 'err'); return; }
+    say($('gradeMsg'), ''); st.grades[k] = raw === '' ? '' : n; save(st); render();
+  });
+});
+$('btnSendPath').addEventListener('click', function () {
+  var st = load(), r = recommend(st.grades);
+  if (r.sci === null && r.tech === null) return say($('pathMsg'), 'أكمل الدرجات أولاً.', 'err');
+  st.path = { status: 'pending', track: $('trackSel').value, note: '' }; save(st);
+  say($('pathMsg'), 'أُرسل الطلب للمرشد.', 'good'); render();
+});
+$('btnBook').addEventListener('click', function () {
+  var v = $('stuTime').value, err = checkTime(v); if (err) return say($('bookMsg'), err, 'err');
+  var st = load(); if (st.booking && st.booking.status !== 'confirmed') return say($('bookMsg'), 'لديك حجز قائم.', 'err');
+  st.booking = { time: v, status: 'pending' }; save(st); say($('bookMsg'), 'أُرسل الطلب للمرشد.', 'good'); render();
+});
+$('btnAcceptCounter').addEventListener('click', function () {
+  var st = load(); if (!st.booking || st.booking.status !== 'counter') return;
+  st.booking.status = 'confirmed'; save(st); say($('bookMsg'), 'تم قبول الموعد.', 'good'); render();
+});
+$('btnCancel').addEventListener('click', function () { var st = load(); st.booking = null; save(st); say($('bookMsg'), 'أُلغي الحجز.', 'good'); render(); });
+
+// ===== المرشد: الأحداث =====
+$('btnApprovePath').addEventListener('click', function () {
+  var st = load(); if (st.path.status !== 'pending') return;
+  st.path.status = 'approved'; st.path.note = ''; save(st); say($('advPathMsg'), 'تم الاعتماد.', 'good'); render();
+});
+$('btnReturnPath').addEventListener('click', function () {
+  var st = load(), n = $('advReturnNote').value.trim(); if (st.path.status !== 'pending') return;
+  if (!n) return say($('advPathMsg'), 'اكتب ملاحظة للطالب.', 'err');
+  st.path.status = 'returned'; st.path.note = n; save(st); $('advReturnNote').value = ''; say($('advPathMsg'), 'أُعيد الطلب للطالب.', 'good'); render();
+});
+$('btnApprove').addEventListener('click', function () {
+  var st = load(); if (!st.booking || st.booking.status !== 'pending') return;
+  st.booking.status = 'confirmed'; save(st); say($('advMsg'), 'تم تأكيد الموعد.', 'good'); render();
+});
+$('btnModify').addEventListener('click', function () { $('advNewTime').min = localNow(); $('modifyBox').hidden = false; $('advNewTime').focus(); });
+$('btnSendCounter').addEventListener('click', function () {
+  var v = $('advNewTime').value, err = checkTime(v); if (err) return say($('advMsg'), err, 'err');
+  var st = load(); if (!st.booking) return say($('advMsg'), 'لا يوجد حجز.', 'err');
+  st.booking.time = v; st.booking.status = 'counter'; save(st); $('modifyBox').hidden = true; say($('advMsg'), 'أُرسل الموعد البديل للطالب.', 'good'); render();
+});
+
+// ===== الإدارة: معاينة CSV =====
+$('csvFile').addEventListener('change', function () {
+  var f = this.files[0]; if (!f) return;
+  if (f.size > 5 * 1024 * 1024) return say($('csvMsg'), 'الملف كبير (أكثر من 5 ميغابايت).', 'err');
+  var r = new FileReader();
+  r.onload = function () {
+    var lines = String(r.result).replace(/^\uFEFF/, '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+    if (lines.length < 2) return say($('csvMsg'), 'الملف فارغ أو بلا صفوف بيانات.', 'err');
+    var delim = (lines[0].match(/;/g) || []).length > (lines[0].match(/,/g) || []).length ? ';' : ',';
+    var cols = lines[0].split(delim).length, bad = 0;
+    lines.slice(1).forEach(function (l) { if (l.split(delim).length !== cols) bad++; });
+    say($('csvMsg'), 'عدد الصفوف: ' + (lines.length - 1) + ' · عدد الأعمدة: ' + cols + (bad ? ' · صفوف بعدد أعمدة مختلف: ' + bad : ' · لا توجد صفوف غير منتظمة'), bad ? 'err' : 'good');
+  };
+  r.onerror = function () { say($('csvMsg'), 'تعذرت قراءة الملف.', 'err'); };
+  r.readAsText(f, 'utf-8');
+});
+
+window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
+$('stuTime').min = localNow();
 </script>
 </body>
 </html>
