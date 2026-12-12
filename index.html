@@ -3,26 +3,166 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v7 - النظام المضمون 100%</title>
+<title>SmartTrack v7 - النظام المتكامل</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--p:#1e3a8a;--s:#2563eb;--a:#10b981;--bg:#f8fafc;--text:#1e293b}
+:root{--p:#1e3a8a;--s:#2563eb;--a:#10b981;--bg:#f8fafc;--text:#1e293b;--border:#e2e8f0}
 *{box-sizing:border-box;font-family:'Tajawal',sans-serif;margin:0;padding:0}
 body{background:var(--bg);color:var(--text)}
 
-/* شاشة الدخول */
-#login-page{position:fixed;inset:0;background:var(--p);display:flex;align-items:center;justify-content:center;z-index:9999}
-.box{background:#fff;padding:40px;border-radius:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
-.box input{width:100%;padding:14px;margin-bottom:12px;border:1px solid #ddd;border-radius:12px;font-size:16px;outline:none}
+/* شاشة تسجيل الدخول */
+#login-scr{position:fixed;inset:0;background:var(--p);display:flex;align-items:center;justify-content:center;z-index:9999}
+.login-card{background:#fff;padding:40px;border-radius:24px;width:100%;max-width:380px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.3)}
+.login-card input{width:100%;padding:14px;margin-bottom:12px;border:1px solid #ddd;border-radius:12px;font-size:16px;outline:none}
 
-/* المحتوى */
-header{background:var(--p);color:#fff;padding:15px 25px;display:none;justify-content:space-between;align-items:center}
-.layout{display:none;min-height:calc(100vh - 60px)}
-.side{width:250px;background:#fff;border-left:1px solid #eee;padding:20px 10px}
-.content{flex:1;padding:30px;max-width:1000px;margin:0 auto}
+/* الهيكل الرئيسي */
+header{background:var(--p);color:#fff;padding:15px 25px;display:none;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.app-layout{display:none;min-height:calc(100vh - 60px)}
+.sidebar{width:250px;background:#fff;border-left:1px solid var(--border);padding:20px 10px;display:none}
+.main-area{flex:1;padding:30px;max-width:1100px;margin:0 auto}
 
-.nav{width:100%;padding:14px;border:none;background:transparent;text-align:right;font-weight:700;cursor:pointer;border-radius:10px;color:#64748b;margin-bottom:5px}
-.nav:hover, .nav.active{background:#eff6ff;color:var(--p)}
+.nav-btn{width:100%;padding:14px;border:none;background:transparent;text-align:right;font-weight:700;cursor:pointer;border-radius:12px;color:#64748b;margin-bottom:5px;display:flex;align-items:center;gap:10px}
+.nav-btn:hover, .nav-btn.active{background:#eff6ff;color:var(--p)}
 
-.card{background:#fff;border:1px solid #eee;border-radius:20px;padding:25px;margin-bottom:20px;box-shadow:0 4px 6px rgba(0,0,0,0.02)}
-.btn{padding:12px 25px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;background:var
+.card{background:#fff;border-radius:20px;padding:25px;margin-bottom:20px;border:1px solid var(--border);box-shadow:0 4px 6px rgba(0,0,0,0.02)}
+.card-title{font-size:19px;font-weight:800;color:var(--p);margin-bottom:15px}
+.btn{padding:12px 25px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;width:100%}
+
+.section{display:none} .section.active{display:block}
+.bar{height:10px;background:#eee;border-radius:10px;overflow:hidden;margin:10px 0}
+.fill{height:100%;background:var(--s);transition:1s width}
+
+@media(max-width:768px){.app-layout{flex-direction:column}.sidebar{width:100%;display:flex;overflow-x:auto;padding:10px;gap:6px}}
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="login-scr">
+  <div class="login-card">
+    <h1 style="color:var(--p);margin-bottom:5px">SmartTrack v7</h1>
+    <p style="margin-bottom:25px;color:#666">بوابة الإرشاد الأكاديمي الرقمية</p>
+    <input id="uId" placeholder="الرقم الأكاديمي">
+    <input id="uPass" type="password" placeholder="كلمة السر">
+    <button class="btn" style="background:var(--p)" onclick="handleLogin()">دخول النظام</button>
+    <p style="font-size:11px;color:#94a3b8;margin-top:15px">طالب: 2024 / 123 | مرشد: advisor / admin</p>
+  </div>
+</div>
+
+<!-- الهيدر -->
+<header id="header">
+  <div style="font-weight:800;font-size:18px">SmartTrack v7</div>
+  <button onclick="location.reload()" style="background:none;border:1px solid #fff;color:#fff;padding:5px 12px;border-radius:8px;cursor:pointer">خروج</button>
+</header>
+
+<div class="app-layout" id="app-layout">
+  <!-- القائمة -->
+  <nav class="sidebar" id="sidebar">
+    <button class="nav-btn active" onclick="showTab('dash', this)">🏠 لوحة المعلومات</button>
+    <button class="nav-btn" onclick="showTab('grades', this)">📊 التحليل الذكي للدرجات</button>
+    <button class="nav-btn" onclick="showTab('unis', this)">🎓 كليات قطر</button>
+    <button class="nav-btn" onclick="showTab('book', this)">📅 حجز جلسة إرشادية</button>
+  </nav>
+
+  <main class="main-area">
+    
+    <!-- الطالب -->
+    <div id="tab-dash" class="section">
+      <div class="card" style="background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff">
+        <h2>مرحباً، أحمد محمد الكبيسي</h2><p>تم تحليل بياناتك بواسطة الذكاء الاصطناعي بنجاح.</p>
+      </div>
+      <div class="card">
+        <h3 class="card-title">🚀 التوصية الذكية للمسار</h3>
+        <div style="background:#eff6ff;padding:22px;border-radius:18px;border:1px solid var(--s)">
+            <h2 style="color:var(--s)">المسار العلمي (المتقدم)</h2>
+            <p><b>نسبة التوافق:</b> 96%</p>
+            <p style="font-size:14px;color:#666;margin-top:5px">بناءً على تفوقك في الرياضيات والعلوم.</p>
+        </div>
+        <button class="btn" style="background:var(--p)" onclick="alert('تم إرسال الطلب للمرشد!')">اعتماد المسار وإرساله للمرشد</button>
+      </div>
+    </div>
+
+    <div id="tab-grades" class="section">
+        <div class="card">
+            <h3 class="card-title">📊 تحليل درجات الصف العاشر</h3>
+            <p>الرياضيات (95%)</p><div class="bar"><div class="fill" style="width:95%"></div></div>
+            <p>العلوم (94%)</p><div class="bar"><div class="fill" style="width:94%;background:var(--a)"></div></div>
+            <p>الإنجليزية (88%)</p><div class="bar"><div class="fill" style="width:88%;background:var(--p)"></div></div>
+        </div>
+    </div>
+
+    <div id="tab-unis" class="section">
+        <div class="card">
+            <h3 class="card-title">🎓 كليات جامعة قطر المتاحة لك</h3>
+            <p><b>كلية الهندسة:</b> تتطلب مسار علمي | معدل 85% ✅</p><hr style="margin:10px 0">
+            <p><b>كلية الطب:</b> تتطلب مسار علمي | معدل 90% ✅</p>
+        </div>
+    </div>
+
+    <div id="tab-book" class="section">
+        <div class="card">
+            <h3 class="card-title">📅 حجز موعد مع المرشد</h3>
+            <input type="datetime-local" style="width:100%;padding:10px;margin-bottom:15px;border-radius:10px;border:1px solid #ddd">
+            <button class="btn" style="background:var(--p)">تأكيد حجز الجلسة</button>
+        </div>
+    </div>
+
+    <!-- المرشد -->
+    <div id="tab-adv" class="section">
+        <div class="card" style="background:var(--a);color:#fff"><h2>لوحة المرشد الأكاديمي</h2></div>
+        <div class="card"><h3>📋 طلبات المسارات</h3><p>أحمد الكبيسي: المسار العلمي (96%) - <button style="background:var(--a);color:#fff;border:none;padding:5px 12px;border-radius:8px" onclick="alert('تم الاعتماد!')">موافقة</button></p></div>
+    </div>
+
+    <!-- الإدارة -->
+    <div id="tab-adm" class="section">
+        <div class="card"><h2>⚙️ لوحة الإدارة</h2><button class="btn" style="background:var(--p);margin-top:15px" onclick="alert('تم استيراد الكشوف!')">📁 استيراد كشوف الطلاب (CSV)</button></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+function handleLogin() {
+  const id = document.getElementById('uId').value.trim();
+  const pass = document.getElementById('uPass').value.trim();
+
+  if (id === '2024' && pass === '123') {
+    start('student');
+  } else if (id === 'advisor' && pass === 'admin') {
+    start('advisor');
+  } else if (id === 'admin' && pass === 'admin') {
+    start('admin');
+  } else {
+    alert('بيانات خطأ!');
+  }
+}
+
+function start(role) {
+  document.getElementById('login-scr').style.display = 'none';
+  document.getElementById('header').style.display = 'flex';
+  document.getElementById('app-layout').style.display = 'flex';
+
+  if (role === 'student') {
+    document.getElementById('sidebar').style.display = 'block';
+    showTab('dash', document.querySelector('.nav-btn'));
+  } else if (role === 'advisor') {
+    document.getElementById('sidebar').style.display = 'none';
+    showTab('adv', null);
+  } else if (role === 'admin') {
+    document.getElementById('sidebar').style.display = 'none';
+    showTab('adm', null);
+  }
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  if (btn) {
+    document.querySelectorAll('.nav-btn').forEach(n => n.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>
