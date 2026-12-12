@@ -50,6 +50,18 @@ header{background:var(--p);color:#fff;padding:14px 22px;display:flex;flex-wrap:w
 table{width:100%;border-collapse:collapse}
 th,td{padding:12px;border-bottom:1px solid var(--border);text-align:right}
 th{background:#f8fafc;color:var(--muted)}
+.pad{border:2px dashed #94a3b8;border-radius:12px;background:#fff;width:100%;height:auto;aspect-ratio:400/140;touch-action:none;cursor:crosshair;display:block}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:14px 0;line-height:1.7}
+.chk input{width:auto;margin-top:6px}
+.formview{border:1px solid var(--border);border-radius:14px;padding:16px;margin-top:14px;background:#fff}
+.formview h3{color:var(--p);margin-bottom:10px}
+.formview td:first-child{font-weight:700;width:35%}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.sigs figure{border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.sigs img{max-width:100%;height:80px;object-fit:contain}
+.sigs figcaption{font-size:14px;color:var(--muted)}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}}
 @media(max-width:768px){
   .app-layout{flex-direction:column}
   .sidebar{width:100%;display:flex;overflow-x:auto;padding:10px;gap:6px;border-left:0;border-bottom:1px solid var(--border)}
@@ -112,6 +124,28 @@ th{background:#f8fafc;color:var(--muted)}
         <p class="msg" id="pathMsg" role="status"></p>
         <p>حالة الطلب: <span id="pathBadge" class="badge grey">لم يُرسل</span></p>
         <p class="note" id="pathNote"></p>
+        <div id="stFormView"></div>
+        <div class="row"><button class="btn ghost" id="btnPrintSt" type="button" hidden>طباعة النموذج / حفظ PDF</button></div>
+      </div>
+
+      <div class="card" id="formCard" hidden>
+        <h3 class="card-title">✍️ نموذج اعتماد اختيار المسار</h3>
+        <p class="note">وافق المرشد مبدئياً على اختيارك. وقّع النموذج أنت وولي أمرك ثم أعده للمرشد للاعتماد النهائي.</p>
+        <table style="margin-top:10px"><tbody>
+          <tr><td style="font-weight:700;width:35%">الطالب</td><td id="formStudent"></td></tr>
+          <tr><td style="font-weight:700">المسار المختار</td><td id="formTrack"></td></tr>
+        </tbody></table>
+        <label for="guardianName">اسم ولي الأمر</label>
+        <input id="guardianName" maxlength="80" autocomplete="off">
+        <label style="margin-top:14px">توقيع الطالب (ارسم بالماوس أو بإصبعك)</label>
+        <canvas class="pad" id="padStudent" width="400" height="140" aria-label="مساحة توقيع الطالب"></canvas>
+        <div class="row"><button class="btn ghost" type="button" id="clrStudent">مسح التوقيع</button></div>
+        <label style="margin-top:14px">توقيع ولي الأمر</label>
+        <canvas class="pad" id="padGuardian" width="400" height="140" aria-label="مساحة توقيع ولي الأمر"></canvas>
+        <div class="row"><button class="btn ghost" type="button" id="clrGuardian">مسح التوقيع</button></div>
+        <label class="chk" for="ack"><input type="checkbox" id="ack"><span>أقرّ أنا الطالب وولي أمري بأننا اطلعنا على المسار المختار واتفقنا عليه.</span></label>
+        <button class="btn full" id="btnSign" type="button">توقيع وإرسال للمرشد</button>
+        <p class="msg" id="signMsg" role="status"></p>
       </div>
     </div>
 
@@ -164,10 +198,13 @@ th{background:#f8fafc;color:var(--muted)}
         <label for="advReturnNote">ملاحظة للطالب عند الإعادة</label>
         <input id="advReturnNote" maxlength="300">
         <div class="row">
-          <button class="btn ok" id="btnApprovePath" type="button">اعتماد</button>
-          <button class="btn no" id="btnReturnPath" type="button">إعادة للطالب بملاحظة</button>
+          <button class="btn ok" id="btnApprovePath" type="button">موافقة مبدئية وإرسال النموذج للطالب</button>
+          <button class="btn ok" id="btnFinalApprove" type="button">الاعتماد النهائي</button>
+          <button class="btn no" id="btnReturnPath" type="button">إعادة بملاحظة</button>
+          <button class="btn ghost" id="btnPrint" type="button" hidden>طباعة النموذج / حفظ PDF</button>
         </div>
         <p class="msg" id="advPathMsg" role="status"></p>
+        <div id="advFormView"></div>
       </div>
       <div class="card">
         <h3 class="card-title">📅 طلب الحجز</h3>
@@ -203,6 +240,7 @@ th{background:#f8fafc;color:var(--muted)}
 
   </main>
 </div>
+<div id="printArea" aria-hidden="true"></div>
 
 <script>
 'use strict';
@@ -302,7 +340,12 @@ function render() {
   var st = load();
   if (role === 'student') renderStudent(st); else if (role === 'advisor') renderAdvisor(st); else renderAdmin(st);
 }
-var PATH_BADGE = { none: ['لم يُرسل', 'grey'], pending: ['قيد المراجعة', ''], approved: ['معتمد ✅', 'green'], returned: ['أُعيد إليك بملاحظة ⚠️', 'orange'] };
+var PATH_BADGE = {
+  none: ['لم يُرسل', 'grey'], pending: ['قيد مراجعة المرشد', ''],
+  awaiting: ['وافق المرشد مبدئياً: بانتظار توقيعك على النموذج ✍️', 'orange'],
+  signed: ['موقَّع: بانتظار الاعتماد النهائي', ''],
+  approved: ['معتمد نهائياً ✅', 'green'], returned: ['أُعيد إليك بملاحظة ⚠️', 'orange']
+};
 var BOOK_BADGE = { pending: ['قيد الانتظار', ''], confirmed: ['مؤكد ✅', 'green'], counter: ['مقترح موعد جديد ⚠️', 'orange'] };
 
 function renderStudent(st) {
@@ -319,8 +362,13 @@ function renderStudent(st) {
   if (!sel.options.length) TRACKS.forEach(function (t) { var o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
   if (st.path.track) sel.value = st.path.track; else if (r.track && document.activeElement !== sel) sel.value = r.track;
   var pb = PATH_BADGE[st.path.status]; setBadge($('pathBadge'), pb[0], pb[1]);
-  $('pathNote').textContent = st.path.status === 'returned' && st.path.note ? 'ملاحظة المرشد: ' + st.path.note : (st.path.status === 'approved' ? 'المسار المعتمد: ' + st.path.track : '');
-  $('btnSendPath').disabled = st.path.status === 'pending' || st.path.status === 'approved';
+  var ps = st.path.status;
+  $('pathNote').textContent = (ps === 'returned' || ps === 'awaiting') && st.path.note ? 'ملاحظة المرشد: ' + st.path.note : (ps === 'approved' ? 'المسار المعتمد: ' + st.path.track : '');
+  $('btnSendPath').disabled = !(ps === 'none' || ps === 'returned');
+  $('formCard').hidden = ps !== 'awaiting';
+  if (ps === 'awaiting') { $('formTrack').textContent = st.path.track; $('formStudent').textContent = USERS['2024'].name; }
+  buildFormView($('stFormView'), st, ps === 'signed' || ps === 'approved');
+  $('btnPrintSt').hidden = ps !== 'approved';
   // التحليل
   var bars = $('bars'); while (bars.firstChild) bars.removeChild(bars.firstChild);
   [['الرياضيات', g.math], ['العلوم', g.sci], ['اللغة الإنجليزية', g.eng], ['الحوسبة', g.ict]].forEach(function (x) {
@@ -338,7 +386,10 @@ function renderStudent(st) {
 function renderAdvisor(st) {
   var p = st.path;
   $('advPath').textContent = p.status === 'none' ? 'لا يوجد طلب.' : 'الطالب التجريبي طلب: ' + p.track + ' — الحالة: ' + PATH_BADGE[p.status][0];
-  $('btnApprovePath').disabled = p.status !== 'pending'; $('btnReturnPath').disabled = p.status !== 'pending';
+  $('btnApprovePath').disabled = p.status !== 'pending'; $('btnFinalApprove').disabled = p.status !== 'signed';
+  $('btnReturnPath').disabled = !(p.status === 'pending' || p.status === 'signed');
+  buildFormView($('advFormView'), st, p.status === 'signed' || p.status === 'approved');
+  $('btnPrint').hidden = p.status !== 'approved';
   var b = st.booking;
   $('advBook').textContent = b ? 'الموعد: ' + fmtTime(b.time) + ' — الحالة: ' + BOOK_BADGE[b.status][0] : 'لا يوجد حجز.';
   $('btnApprove').disabled = !(b && b.status === 'pending');
@@ -363,7 +414,7 @@ function renderAdmin(st) {
 $('btnSendPath').addEventListener('click', function () {
   var st = load(), r = recommend(st.grades);
   if (r.sci === null && r.tech === null) return say($('pathMsg'), 'أكمل الدرجات أولاً.', 'err');
-  st.path = { status: 'pending', track: $('trackSel').value, note: '' }; save(st);
+  st.path = { status: 'pending', track: $('trackSel').value, note: '' }; st.form = null; save(st);
   say($('pathMsg'), 'أُرسل الطلب للمرشد.', 'good'); render();
 });
 $('btnBook').addEventListener('click', function () {
@@ -380,12 +431,20 @@ $('btnCancel').addEventListener('click', function () { var st = load(); st.booki
 // ===== المرشد: الأحداث =====
 $('btnApprovePath').addEventListener('click', function () {
   var st = load(); if (st.path.status !== 'pending') return;
-  st.path.status = 'approved'; st.path.note = ''; save(st); say($('advPathMsg'), 'تم الاعتماد.', 'good'); render();
+  st.path.status = 'awaiting'; st.path.note = ''; save(st); say($('advPathMsg'), 'أُرسل النموذج للطالب للتوقيع.', 'good'); render();
+});
+$('btnFinalApprove').addEventListener('click', function () {
+  var st = load(); if (st.path.status !== 'signed' || !st.form) return;
+  st.path.status = 'approved'; st.path.note = ''; st.form.finalAt = new Date().toISOString(); st.form.advisor = USERS.advisor.name;
+  save(st); say($('advPathMsg'), 'تم الاعتماد النهائي.', 'good'); render();
 });
 $('btnReturnPath').addEventListener('click', function () {
-  var st = load(), n = $('advReturnNote').value.trim(); if (st.path.status !== 'pending') return;
+  var st = load(), n = $('advReturnNote').value.trim(), s = st.path.status;
+  if (s !== 'pending' && s !== 'signed') return;
   if (!n) return say($('advPathMsg'), 'اكتب ملاحظة للطالب.', 'err');
-  st.path.status = 'returned'; st.path.note = n; save(st); $('advReturnNote').value = ''; say($('advPathMsg'), 'أُعيد الطلب للطالب.', 'good'); render();
+  // طلب لم يُوافَق عليه: يعود للطالب ليعدّله. نموذج موقَّع: يعود للتوقيع من جديد.
+  if (s === 'pending') st.path.status = 'returned'; else { st.path.status = 'awaiting'; st.form = null; }
+  st.path.note = n; save(st); $('advReturnNote').value = ''; say($('advPathMsg'), 'أُعيد للطالب.', 'good'); render();
 });
 $('btnApprove').addEventListener('click', function () {
   var st = load(); if (!st.booking || st.booking.status !== 'pending') return;
@@ -413,6 +472,57 @@ $('csvFile').addEventListener('change', function () {
   };
   r.onerror = function () { say($('csvMsg'), 'تعذرت قراءة الملف.', 'err'); };
   r.readAsText(f, 'utf-8');
+});
+
+// ===== نموذج الاعتماد والتوقيع =====
+function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+function buildFormView(c, st, show) {
+  while (c.firstChild) c.removeChild(c.firstChild);
+  var f = st.form; if (!show || !f) return;
+  var box = el('div', null, 'formview');
+  box.appendChild(el('h3', 'نموذج اعتماد اختيار المسار — الصف العاشر'));
+  var tb = document.createElement('tbody'), tbl = document.createElement('table');
+  var rows = [['الطالب', USERS['2024'].name], ['المسار المختار', st.path.track], ['ولي الأمر', f.guardian], ['تاريخ التوقيع', fmtTime(f.signedAt)]];
+  if (f.finalAt) { rows.push(['الاعتماد النهائي', f.advisor + ' — ' + fmtTime(f.finalAt)]); }
+  rows.forEach(function (r) { var tr = document.createElement('tr'); tr.appendChild(el('td', r[0])); tr.appendChild(el('td', r[1])); tb.appendChild(tr); });
+  tbl.appendChild(tb); box.appendChild(tbl);
+  var sigs = el('div', null, 'sigs');
+  [['توقيع الطالب', f.studentSig], ['توقيع ولي الأمر', f.guardianSig]].forEach(function (s) {
+    var fig = document.createElement('figure');
+    if (/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(s[1] || '')) { var im = document.createElement('img'); im.src = s[1]; im.alt = s[0]; fig.appendChild(im); }
+    fig.appendChild(el('figcaption', s[0])); sigs.appendChild(fig);
+  });
+  box.appendChild(sigs); c.appendChild(box);
+}
+function printForm() {
+  var st = load(); buildFormView($('printArea'), st, true);
+  window.print();
+}
+$('btnPrint').addEventListener('click', printForm); $('btnPrintSt').addEventListener('click', printForm);
+
+function initPad(id, clearId) {
+  var c = $(id), ctx = c.getContext('2d'), drawing = false;
+  ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a'; c.dataset.empty = '1';
+  function pos(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; }
+  c.addEventListener('pointerdown', function (e) { drawing = true; try { c.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } var p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + 0.1, p[1] + 0.1); ctx.stroke(); c.dataset.empty = '0'; e.preventDefault(); });
+  c.addEventListener('pointermove', function (e) { if (!drawing) return; var p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { c.addEventListener(n, function () { drawing = false; }); });
+  $(clearId).addEventListener('click', function () { clearPad(id); });
+}
+function clearPad(id) { var c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c.dataset.empty = '1'; }
+initPad('padStudent', 'clrStudent'); initPad('padGuardian', 'clrGuardian');
+
+$('btnSign').addEventListener('click', function () {
+  var st = load(); if (st.path.status !== 'awaiting') return;
+  var g = $('guardianName').value.trim();
+  if (g.length < 3) return say($('signMsg'), 'اكتب اسم ولي الأمر.', 'err');
+  if ($('padStudent').dataset.empty === '1') return say($('signMsg'), 'وقّع في مساحة توقيع الطالب.', 'err');
+  if ($('padGuardian').dataset.empty === '1') return say($('signMsg'), 'وقّع في مساحة توقيع ولي الأمر.', 'err');
+  if (!$('ack').checked) return say($('signMsg'), 'يجب الإقرار قبل الإرسال.', 'err');
+  st.form = { guardian: g, studentSig: $('padStudent').toDataURL('image/png'), guardianSig: $('padGuardian').toDataURL('image/png'), signedAt: new Date().toISOString() };
+  st.path.status = 'signed'; st.path.note = ''; save(st);
+  clearPad('padStudent'); clearPad('padGuardian'); $('guardianName').value = ''; $('ack').checked = false;
+  say($('signMsg'), '', ''); say($('pathMsg'), 'أُرسل النموذج الموقَّع للمرشد.', 'good'); render();
 });
 
 window.addEventListener('storage', function (e) { if (e.key === KEY) render(); });
