@@ -35,6 +35,20 @@ li{margin:6px 18px;line-height:1.7}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:14px 0;line-height:1.7}.chk input{width:auto;margin-top:6px}
 .sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
 .sigs figure{border:1px solid var(--bd);border-radius:12px;padding:10px;text-align:center}.sigs img{max-width:100%;height:80px;object-fit:contain}
+.doc{background:#fff;border:1px solid #cbd5e1;padding:22px;margin-top:10px}
+.dh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--p);padding-bottom:10px;gap:8px}
+.dr{display:flex;flex-direction:column;gap:2px;color:var(--p);font-size:14px}
+.dl{display:flex;flex-direction:column;font-size:12px;color:var(--mu);direction:ltr;text-align:left}
+.logo{width:72px;height:72px;border-radius:50%;background:var(--p);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;text-align:center;flex-shrink:0}
+.doc h2{color:var(--p);text-align:center;margin:16px 0;font-size:18px}
+.doc td.k{font-weight:700;width:40%}
+.tbox{border:2px solid #10b981;border-radius:12px;padding:14px;margin:16px 0;background:#f0fdf4}
+.tbox h3{color:var(--a);font-size:22px;text-align:center;margin:8px 0}
+.sg{text-align:center;margin-top:22px}
+.sl{border-bottom:2px solid #0f172a;min-height:70px;display:flex;justify-content:center;align-items:flex-end;gap:12px;padding-bottom:4px;font-size:13px}
+.sl img{height:60px;max-width:45%;object-fit:contain}
+.sg small{color:var(--mu);font-size:12px}
+@page{size:A4;margin:12mm}
 #printArea{display:none}
 @media print{body>*:not(#printArea){display:none!important}#printArea{display:block}}
 </style>
@@ -110,15 +124,22 @@ function latest(rows) {
   (rows || []).forEach(function (g) { if (!when[g.subject_id] || g.created_at > when[g.subject_id]) { when[g.subject_id] = g.created_at; cur[g.subject_id] = g; } });
   return cur;
 }
-function formHTML(f, id, alias, track) {
+function formHTML(f, id, alias, track, cur, subs) {
   if (!f) return '';
-  return '<div class="item" id="pf' + id + '"><h3 class="ct">نموذج اعتماد اختيار المسار — الصف العاشر</h3><table>' +
-    '<tr><td>الطالب (رمز)</td><td>' + esc(alias) + '</td></tr><tr><td>المسار المختار</td><td>' + esc(track) + '</td></tr>' +
-    '<tr><td>ولي الأمر (رمز)</td><td>' + esc(f.guardian_alias) + '</td></tr><tr><td>تاريخ التوقيع</td><td>' + esc(fd(f.signed_at)) + '</td></tr>' +
-    (f.final_at ? '<tr><td>الاعتماد النهائي</td><td>' + esc(fd(f.final_at)) + '</td></tr>' : '') + '</table><div class="sigs">' +
-    [['توقيع الطالب', f.student_sig], ['توقيع ولي الأمر', f.guardian_sig]].map(function (s) {
-      return '<figure>' + (sigOk(s[1]) ? '<img alt="' + s[0] + '" src="' + s[1] + '">' : '') + '<figcaption>' + s[0] + '</figcaption></figure>';
-    }).join('') + '</div></div>';
+  cur = cur || {}; subs = subs || {};
+  var ks = Object.keys(cur), sum = 0;
+  ks.forEach(function (k) { sum += Number(cur[k].score); });
+  var rows = [['رمز الطالب', alias], ['متوسط الدرجات المسجلة', ks.length ? (sum / ks.length).toFixed(1) + '%' : '—']].concat(ks.map(function (k) { return ['درجة ' + subs[k], cur[k].score + '%']; }));
+  var ref = 'ST-' + new Date(f.signed_at).getFullYear() + '-' + String(id).padStart(3, '0');
+  var dt = new Date(f.final_at || f.signed_at).toISOString().slice(0, 10).replace(/-/g, '/');
+  var im = function (s) { return sigOk(s) ? '<img alt="توقيع" src="' + s + '">' : ''; };
+  return '<div class="doc" id="pf' + id + '">' +
+    '<div class="dh"><div class="dr"><b>دولة قطر</b><b>وزارة التربية والتعليم والتعليم العالي</b><span>قسم الإرشاد الأكاديمي والمهني</span></div><div class="logo">SmartTrack</div><div class="dl"><span>Date: ' + esc(dt) + '</span><span>Ref: ' + esc(ref) + '</span></div></div>' +
+    '<h2>استمارة اعتماد المسار الدراسي (الصف العاشر)</h2>' +
+    '<table>' + rows.map(function (r) { return '<tr><td class="k">' + esc(r[0]) + ':</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
+    '<div class="tbox"><b>المسار الدراسي المعتمد من المرشد الأكاديمي:</b><h3>' + esc(track) + '</h3><p class="note">بناءً على درجات الطالب وميوله واختياره، وبعد مراجعة المرشد الأكاديمي، تم اعتماد هذا المسار. هذا الاعتماد لا يمثل ضماناً للقبول الجامعي.</p></div>' +
+    '<div class="sg"><b>توقيع المرشد الأكاديمي</b><div class="sl"><span>' + (f.final_at ? 'اعتُمد إلكترونياً: ' + esc(f.counselor_alias || '') + ' — ' + esc(fd(f.final_at)) : 'بانتظار الاعتماد النهائي') + '</span></div><small>(الختم الرسمي للمدرسة)</small></div>' +
+    '<div class="sg"><b>توقيع الطالب / ولي الأمر</b><div class="sl">' + im(f.student_sig) + im(f.guardian_sig) + '</div><small>الطالب: ' + esc(alias) + ' · ولي الأمر: ' + esc(f.guardian_alias) + '</small></div></div>';
 }
 function printForm(html) { $('printArea').innerHTML = html; window.print(); }
 function initPad(id, clr) {
@@ -155,7 +176,7 @@ async function vStudent() {
       rid = r.id;
       extra = '<div class="item"><b>✍️ نموذج الاعتماد</b><p class="note">وافق المرشد مبدئياً. وقّع أنت وولي أمرك ثم أرسل النموذج (استخدم رمزاً لولي الأمر، لا اسماً حقيقياً).</p><label for="ga">رمز ولي الأمر</label><input id="ga" maxlength="40"><label>توقيع الطالب</label><canvas class="pad" id="ps" width="400" height="140"></canvas><button class="btn" type="button" id="cs">مسح</button><label>توقيع ولي الأمر</label><canvas class="pad" id="pg" width="400" height="140"></canvas><button class="btn" type="button" id="cg">مسح</button><label class="chk"><input type="checkbox" id="ack"><span>أقرّ أنا وولي أمري بأننا اطلعنا على المسار المختار واتفقنا عليه.</span></label><button class="btn ok full" id="sg" type="button">توقيع وإرسال للمرشد</button><p class="msg" id="sgm"></p></div>';
     }
-    if ((r.status === 'signed' || r.status === 'approved') && f) extra = formHTML(f, r.id, me.alias, r.tracks && r.tracks.name) + (r.status === 'approved' ? '<button class="btn" data-print="' + r.id + '">طباعة / حفظ PDF</button>' : '');
+    if ((r.status === 'signed' || r.status === 'approved') && f) extra = formHTML(f, r.id, me.alias, r.tracks && r.tracks.name, cur, subs) + (r.status === 'approved' ? '<button class="btn" data-print="' + r.id + '">طباعة / حفظ PDF</button>' : '');
     return '<div class="item"><b>' + esc(r.tracks && r.tracks.name) + '</b> ' + badge(r.status) + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + extra + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات.</p>';
   $('main').innerHTML = card('📊 درجاتك', gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
@@ -203,8 +224,8 @@ async function vCounselor() {
     var note = '<label for="n' + x.id + '">ملاحظة للطالب (إلزامية عند الإعادة)</label><input id="n' + x.id + '" maxlength="300">';
     if (x.status === 'pending') act = note + '<button class="btn ok" data-a="awaiting_signature" data-u="' + unmet + '" data-id="' + x.id + '" data-s="' + x.student_id + '">موافقة وإرسال نموذج الاعتماد للطالب</button> <button class="btn no" data-a="rejected" data-id="' + x.id + '" data-s="' + x.student_id + '">إعادة بملاحظة</button>';
     else if (x.status === 'awaiting_signature') act = '<p class="note">بانتظار توقيع الطالب وولي أمره.</p>';
-    else if (x.status === 'signed') act = formHTML(f, x.id, alias, tk.name) + note + '<button class="btn ok" data-a="approved" data-id="' + x.id + '" data-s="' + x.student_id + '">الاعتماد النهائي</button> <button class="btn no" data-a="resign" data-id="' + x.id + '" data-s="' + x.student_id + '">إعادة للتوقيع بملاحظة</button>';
-    else if (x.status === 'approved') act = formHTML(f, x.id, alias, tk.name) + '<button class="btn" data-a="print" data-id="' + x.id + '">طباعة / حفظ PDF</button>';
+    else if (x.status === 'signed') act = formHTML(f, x.id, alias, tk.name, cur, subs) + note + '<button class="btn ok" data-a="approved" data-id="' + x.id + '" data-s="' + x.student_id + '">الاعتماد النهائي</button> <button class="btn no" data-a="resign" data-id="' + x.id + '" data-s="' + x.student_id + '">إعادة للتوقيع بملاحظة</button>';
+    else if (x.status === 'approved') act = formHTML(f, x.id, alias, tk.name, cur, subs) + '<button class="btn" data-a="print" data-id="' + x.id + '">طباعة / حفظ PDF</button>';
     return '<div class="item"><b>' + esc(alias) + '</b> ← ' + esc(tk.name) + ' ' + badge(x.status) + '<p><b>درجاته الحالية:</b> ' + gl + '</p>' + el + '<p class="note">سبب الطالب: ' + esc(x.reason || '—') + '</p>' + (prev ? '<p class="note">طلبات سابقة: ' + prev + '</p>' : '') + act + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات من طلابك.</p>';
   $('main').innerHTML = card('📋 طلبات الطلاب المسندين إليك', h + '<p class="msg" id="cm"></p>') + await notifs();
@@ -217,7 +238,7 @@ async function vCounselor() {
     var st = dec === 'resign' ? 'awaiting_signature' : dec;
     var u = await sb.from('path_requests').update({ status: st, counselor_note: note }).eq('id', id);
     if (u.error) return msg('cm', 'تعذر الحفظ.', 'err');
-    if (dec === 'approved') await sb.from('signed_forms').update({ final_at: new Date().toISOString() }).eq('request_id', id);
+    if (dec === 'approved') await sb.from('signed_forms').update({ final_at: new Date().toISOString(), counselor_alias: me.alias }).eq('request_id', id);
     await sb.from('request_decisions').insert({ request_id: id, counselor_id: me.id, decision: dec, note: note });
     var m = { awaiting_signature: 'وافق المرشد مبدئياً: وقّع النموذج وأعده.', rejected: 'أعاد المرشد طلبك بملاحظة.', approved: 'تم الاعتماد النهائي لمسارك.', resign: 'أعاد المرشد النموذج للتوقيع بملاحظة.' };
     await notify(b.dataset.s, m[dec]);
