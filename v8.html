@@ -411,7 +411,7 @@ function wireImport(su) {
     if (f.size > 5 * 1024 * 1024) return msg('mi', 'الملف أكبر من 5 ميغابايت.', 'err');
     msg('mi', 'جارٍ القراءة والتحقق…');
     var rows;
-    try { var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', codepage: 65001 }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true }); } catch (e) { return msg('mi', 'تعذرت قراءة الملف.', 'err'); }
+    try { var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', codepage: 65001 }); var shn = mode === 'grades' ? term : 'الطلاب', sh = wb.Sheets[shn] || wb.Sheets[wb.SheetNames[0]]; rows = XLSX.utils.sheet_to_json(sh, { defval: '', raw: true }); } catch (e) { return msg('mi', 'تعذرت قراءة الملف.', 'err'); }
     if (!rows.length) return msg('mi', 'الملف لا يحوي صفوف بيانات.', 'err');
     var keys = Object.keys(rows[0]);
     function col(ns) { return keys.find(function (k) { return ns.indexOf(String(k).trim()) >= 0; }); }
