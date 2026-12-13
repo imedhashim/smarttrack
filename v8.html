@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v8</title>
+<title>SmartTrack v9</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--p:#1e3a8a;--s:#2563eb;--a:#047857;--bg:#f8fafc;--text:#1e293b;--bd:#e2e8f0;--mu:#475569;--dg:#b91c1c}
@@ -56,7 +56,7 @@ li{margin:6px 18px;line-height:1.7}
 <body>
 <div id="login">
  <form class="lc" id="lf">
-  <h1>SmartTrack v8</h1><p class="sub">بوابة الإرشاد الأكاديمي</p>
+  <h1>SmartTrack v9</h1><p class="sub">بوابة الإرشاد الأكاديمي</p>
   <label for="u">الرمز (اسم المستخدم)</label><input id="u" autocomplete="username" required>
   <label for="p">كلمة السر</label><input id="p" type="password" autocomplete="current-password" required>
   <button class="btn full" type="submit">دخول</button>
@@ -65,7 +65,7 @@ li{margin:6px 18px;line-height:1.7}
  </form>
 </div>
 <div id="app" hidden>
- <header><b>SmartTrack v8 <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
+ <header><b>SmartTrack v9 <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
  <main id="main"></main>
 </div>
 <div id="printArea" aria-hidden="true"></div>
@@ -304,7 +304,7 @@ function wireImport(su) {
     if (f.size > 5 * 1024 * 1024) return msg('mi', 'الملف أكبر من 5 ميغابايت.', 'err');
     msg('mi', 'جارٍ القراءة والتحقق…');
     var rows;
-    try { var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', codepage: 65001 }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true }); } catch (e) { return msg('mi', 'تعذرت قراءة الملف.', 'err'); }
+    try { var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', codepage: 65001 }); var sh = (mode === 'grades' && wb.Sheets[term]) ? wb.Sheets[term] : wb.Sheets[wb.SheetNames[0]]; rows = XLSX.utils.sheet_to_json(sh, { defval: '', raw: true }); } catch (e) { return msg('mi', 'تعذرت قراءة الملف.', 'err'); }
     if (!rows.length) return msg('mi', 'الملف لا يحوي صفوف بيانات.', 'err');
     var keys = Object.keys(rows[0]);
     function col(ns) { return keys.find(function (k) { return ns.indexOf(String(k).trim()) >= 0; }); }
