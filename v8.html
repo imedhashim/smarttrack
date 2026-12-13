@@ -28,6 +28,7 @@ main{max-width:900px;margin:0 auto;padding:18px}
 .bd{padding:3px 10px;border-radius:10px;background:#fef9c3;color:#854d0e;font-weight:700;font-size:13px}
 .bd.g{background:#d1fae5;color:#065f46}.bd.o{background:#ffedd5;color:#9a3412}
 .item{border:1px solid var(--bd);border-radius:14px;padding:14px;margin-top:10px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row2>*{flex:1;min-width:140px}.row2 .btn{margin-top:0}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:9px;border-bottom:1px solid var(--bd);text-align:right}
 li{margin:6px 18px;line-height:1.7}
@@ -243,7 +244,8 @@ async function vCounselor() {
     else if (x.status === 'approved') act = (scans[x.id] || '') + formHTML(f, x.id, alias, tk.name, cur, subs) + '<button class="btn" data-a="print" data-id="' + x.id + '">طباعة / حفظ PDF</button>';
     return '<div class="item"><b>' + esc(alias) + '</b> ← ' + esc(tk.name) + ' ' + badge(x.status) + '<p><b>درجاته عبر الفترات:</b></p>' + pivot(by[x.student_id], subs) + el + '<p class="note">سبب الطالب: ' + esc(x.reason || '—') + '</p>' + (prev ? '<p class="note">طلبات سابقة: ' + prev + '</p>' : '') + act + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات من طلابك.</p>';
-  $('main').innerHTML = card('📋 طلبات الطلاب المسندين إليك', h + '<p class="msg" id="cm"></p>') + await notifs();
+  $('main').innerHTML = '<div id="dir"></div>' + card('📋 طلبات الطلاب المسندين إليك', h + '<p class="msg" id="cm"></p>') + await notifs();
+  buildDirectory(false);
   $('main').onclick = async function (e) {
     var b = e.target.closest('button[data-a]'); if (!b) return;
     var id = Number(b.dataset.id), dec = b.dataset.a, ne = $('n' + id), note = ne ? ne.value.trim() : '';
@@ -258,6 +260,98 @@ async function vCounselor() {
     var m = { awaiting_signature: 'وافق المرشد مبدئياً: وقّع النموذج وأعده.', rejected: 'أعاد المرشد طلبك بملاحظة.', approved: 'تم الاعتماد النهائي لمسارك.', resign: 'أعاد المرشد النموذج للتوقيع بملاحظة.' };
     await notify(b.dataset.s, m[dec]);
     vCounselor();
+  };
+}
+
+// ===== قائمة الطلاب (للإدارة والمرشد) =====
+var NAMES = {};   // الرمز ← الاسم، في ذاكرة المتصفح فقط ولا يُرفع ولا يُحفظ
+async function buildDirectory(isAdmin) {
+  var host = $('dir'); if (!host) return;
+  host.innerHTML = card('👥 الطلاب', '<p class="note">جارٍ التحميل…</p>');
+  var q = await Promise.all([
+    allRows(function () { return sb.from('profiles').select('id,alias,class_name,ref_hash').eq('role', 'student').order('alias'); }),
+    allRows(function () { return sb.from('grades_latest').select('student_id,subject_id,term,score,created_at').order('student_id').order('subject_id').order('term'); }),
+    allRows(function () { return sb.from('counselor_students').select('counselor_id,student_id').order('student_id'); }),
+    sb.from('profiles').select('id,alias').eq('role', 'counselor'),
+    allRows(function () { return sb.from('path_requests').select('id,student_id,status,created_at,tracks(name)').order('created_at', { ascending: false }).order('id'); }),
+    sb.from('subjects').select('id,name')
+  ]);
+  var subs = {}; (q[5].data || []).forEach(function (s) { subs[s.id] = s.name; });
+  var coAlias = {}; (q[3].data || []).forEach(function (c) { coAlias[c.id] = c.alias; });
+  var stCo = {}; q[2].forEach(function (x) { stCo[x.student_id] = coAlias[x.counselor_id] || '—'; });
+  var gBy = {}; q[1].forEach(function (g) { (gBy[g.student_id] = gBy[g.student_id] || []).push(g); });
+  var rBy = {}; q[4].forEach(function (r) { (rBy[r.student_id] = rBy[r.student_id] || []).push(r); });
+  var byAlias = {};
+  var list = q[0].map(function (s) {
+    byAlias[s.alias] = s;
+    var gr = gBy[s.id] || [], av = {}, ts = [];
+    TERMS.forEach(function (t) { var v = gr.filter(function (g) { return g.term === t; }).map(function (g) { return Number(g.score); }); if (v.length) { av[t] = v.reduce(function (a, b) { return a + b; }, 0) / v.length; ts.push(t); } });
+    var cur = ts.length ? av[ts[ts.length - 1]] : null, d = ts.length > 1 ? av[ts[ts.length - 1]] - av[ts[ts.length - 2]] : null;
+    var rq = rBy[s.id] || [];
+    return { s: s, gr: gr, avg: cur, term: ts.length ? ts[ts.length - 1] : null, d: d, rq: rq, co: stCo[s.id] || '—' };
+  });
+  var classes = Array.from(new Set(list.map(function (x) { return x.s.class_name || ''; }).filter(Boolean))).sort();
+  var cos = Array.from(new Set(list.map(function (x) { return x.co; }))).sort();
+  host.innerHTML = card('👥 الطلاب (' + list.length + ')',
+    '<div class="row2"><input id="dq" placeholder="بحث بالرمز أو الاسم"><select id="dc"><option value="">كل الشعب</option>' + classes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
+    (isAdmin ? '<select id="do"><option value="">كل المرشدين</option>' + cos.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' : '') +
+    '<select id="ds"><option value="a">ترتيب بالرمز</option><option value="lo">المتوسط الأدنى أولاً</option><option value="hi">المتوسط الأعلى أولاً</option><option value="dn">أكبر تراجع أولاً</option></select></div>' +
+    '<div id="dt"></div><div class="row2"><button class="btn" id="dx" type="button">تصدير القائمة CSV</button></div>' +
+    '<details style="margin-top:12px"><summary><b>🔗 إظهار الأسماء من ملفي (محلياً)</b></summary><p class="note">المنصة لا تخزّن الأسماء. اختر ملفاً عندك فيه عمود «الاسم» مع «الرمز» (مثل credentials.csv)، أو مع «الرقم الأكاديمي» وأدخل عبارة السر. يُقرأ الملف في متصفحك فقط وتُنسى الأسماء عند الخروج أو تحديث الصفحة.</p><input type="file" id="nf" accept=".xlsx,.xls,.csv"><label for="np2">عبارة السر (للملف بالرقم الأكاديمي فقط)</label><input id="np2" type="password" autocomplete="off"><button class="btn" id="nb" type="button">ربط الأسماء</button><p class="msg" id="nm"></p></details>' +
+    '<div id="sd"></div>');
+  function view() {
+    var t = $('dq').value.trim().toLowerCase(), c = $('dc').value, o = isAdmin ? $('do').value : '', so = $('ds').value;
+    var r = list.filter(function (x) {
+      var nm = (NAMES[x.s.alias] || '').toLowerCase();
+      return (!t || x.s.alias.indexOf(t) >= 0 || nm.indexOf(t) >= 0) && (!c || x.s.class_name === c) && (!o || x.co === o);
+    });
+    r.sort(function (a, b) {
+      if (so === 'lo') return (a.avg === null) - (b.avg === null) || a.avg - b.avg;
+      if (so === 'hi') return (a.avg === null) - (b.avg === null) || b.avg - a.avg;
+      if (so === 'dn') return (a.d === null) - (b.d === null) || a.d - b.d;
+      return a.s.alias < b.s.alias ? -1 : 1;
+    });
+    return r;
+  }
+  function stTxt(x) { var r = x.rq[0]; return r ? (ST[r.status] || [r.status])[0] + ' — ' + (r.tracks ? r.tracks.name : '') : 'لا طلب'; }
+  function dTxt(d) { return d === null ? '—' : d > 0 ? '▲ +' + d.toFixed(1) : d < 0 ? '▼ ' + d.toFixed(1) : '='; }
+  function draw() {
+    var r = view();
+    $('dt').innerHTML = r.length ? '<div class="tw"><table><tr><th>الرمز</th><th>الاسم</th><th>الشعبة</th>' + (isAdmin ? '<th>المرشد</th>' : '') + '<th>المتوسط</th><th>الفترة</th><th>التغيّر</th><th>المسار</th><th></th></tr>' + r.map(function (x) {
+      return '<tr><td>' + esc(x.s.alias) + '</td><td>' + esc(NAMES[x.s.alias] || '—') + '</td><td>' + esc(x.s.class_name || '—') + '</td>' + (isAdmin ? '<td>' + esc(x.co) + '</td>' : '') + '<td>' + (x.avg === null ? '—' : x.avg.toFixed(1)) + '</td><td>' + esc(x.term ? TL[x.term] : '—') + '</td><td>' + dTxt(x.d) + '</td><td>' + esc(stTxt(x)) + '</td><td><button class="btn" data-d="' + esc(x.s.alias) + '">تفاصيل</button></td></tr>';
+    }).join('') + '</table></div>' : '<p class="note">لا يوجد طلاب مطابقون.</p>';
+  }
+  draw();
+  ['dq', 'dc', 'ds'].concat(isAdmin ? ['do'] : []).forEach(function (id) { $(id).oninput = draw; $(id).onchange = draw; });
+  host.onclick = function (e) {
+    var b = e.target.closest('button[data-d]'); if (!b) return;
+    var x = list.filter(function (y) { return y.s.alias === b.dataset.d; })[0];
+    $('sd').innerHTML = '<div class="item"><h3 class="ct">' + esc(x.s.alias) + (NAMES[x.s.alias] ? ' — ' + esc(NAMES[x.s.alias]) : '') + '</h3><p class="note">الشعبة: ' + esc(x.s.class_name || '—') + (isAdmin ? ' · المرشد: ' + esc(x.co) : '') + '</p>' + pivot(x.gr, subs) + '<p><b>الطلبات:</b></p>' + (x.rq.length ? '<ul>' + x.rq.map(function (r) { return '<li>' + esc(r.tracks && r.tracks.name) + ' ' + badge(r.status) + '</li>'; }).join('') + '</ul>' : '<p class="note">لا توجد طلبات.</p>') + '</div>';
+    $('sd').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('dx').onclick = function () {
+    var rows = [['الرمز', 'الاسم', 'الشعبة', 'المرشد', 'المتوسط', 'الفترة', 'التغيّر', 'المسار']];
+    view().forEach(function (x) { rows.push([x.s.alias, NAMES[x.s.alias] || '', x.s.class_name || '', x.co, x.avg === null ? '' : x.avg.toFixed(1), x.term || '', x.d === null ? '' : x.d.toFixed(1), stTxt(x)]); });
+    downloadCSV('students.csv', rows);
+  };
+  $('nb').onclick = async function () {
+    var f = $('nf').files[0]; if (!f) return msg('nm', 'اختر الملف.', 'err');
+    var rows;
+    try { var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', codepage: 65001 }); rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '', raw: true }); } catch (e) { return msg('nm', 'تعذرت قراءة الملف.', 'err'); }
+    if (!rows.length) return msg('nm', 'الملف فارغ.', 'err');
+    var keys = Object.keys(rows[0]);
+    function col(ns) { return keys.find(function (k) { return ns.indexOf(String(k).trim()) >= 0; }); }
+    var cC = col(['الرمز', 'رمز الطالب', 'الرمز المستعار']), cI = col(['الرقم الأكاديمي', 'رقم الطالب', 'الرقم المدرسي']), cN = col(['الاسم', 'اسم الطالب']);
+    if (!cN || (!cC && !cI)) return msg('nm', 'يلزم عمود «الاسم» مع «الرمز» أو «الرقم الأكاديمي».', 'err');
+    var pass = $('np2').value, byH = {};
+    if (!cC) { if (pass.length < 6) return msg('nm', 'أدخل عبارة السر لمطابقة الأرقام الأكاديمية.', 'err'); list.forEach(function (x) { if (x.s.ref_hash) byH[x.s.ref_hash] = x.s.alias; }); }
+    var n = 0;
+    for (var r of rows) {
+      var nm = String(r[cN]).trim(); if (!nm) continue;
+      var al = cC ? String(r[cC]).trim().toLowerCase() : byH[await hmac(pass, digits(r[cI]))];
+      if (al && byAlias[al]) { NAMES[al] = nm; n++; }
+    }
+    msg('nm', n ? 'رُبط ' + n + ' اسماً (في ذاكرة المتصفح فقط).' : 'لم يتطابق أي اسم. راجع العمود أو عبارة السر.', n ? 'good' : 'err'); draw();
   };
 }
 
@@ -411,7 +505,7 @@ async function vAdmin() {
   var f2 = '<label for="rt">المسار</label><select id="rt">' + opts(tr, 'id', 'name') + '</select><label for="rsb">المادة</label><select id="rsb">' + opts(su, 'id', 'name') + '</select><label for="rm">الحد الأدنى (0-100) من المصدر الرسمي</label><input id="rm" type="number" min="0" max="100" step="0.1"><button class="btn" id="mr" type="button">حفظ الشرط</button><p class="msg" id="m2"></p>';
   var f3 = '<label for="ga">رمز الطالب</label><input id="ga" autocapitalize="none"><label for="gs">المادة</label><select id="gs">' + opts(su, 'id', 'name') + '</select><label for="gt">الفترة</label><select id="gt">' + TERMS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select><label for="gv">الدرجة (0-100)</label><input id="gv" type="number" min="0" max="100" step="0.1"><button class="btn" id="mg" type="button">إضافة الدرجة</button><p class="msg" id="m3"></p><p class="note">الدرجة الجديدة لا تحذف القديمة؛ يبقى التاريخ محفوظاً.</p>';
   var ul = '<ul>' + us.map(function (u) { return '<li>' + esc(u.alias) + ' — ' + esc(u.role) + (u.class_name ? ' — ' + esc(u.class_name) : '') + '</li>'; }).join('') + '</ul>';
-  $('main').innerHTML = importCards(su) + card('👤 إنشاء حساب', f1) + card('📐 شروط المسارات', f2) + card('📝 إدخال درجة', f3) + card('المستخدمون (' + us.length + ')', ul);
+  $('main').innerHTML = '<div id="dir"></div>' + importCards(su) + card('👤 إنشاء حساب', f1) + card('📐 شروط المسارات', f2) + card('📝 إدخال درجة', f3) + card('المستخدمون (' + us.length + ')', ul);
   async function idOf(a) { var r = await sb.from('profiles').select('id').eq('alias', a.trim().toLowerCase()).maybeSingle(); return r.data ? r.data.id : null; }
   $('mk').onclick = async function () {
     var a = $('na').value.trim().toLowerCase(), p = $('np').value, role = $('nr').value;
@@ -440,6 +534,7 @@ async function vAdmin() {
     await notify(sid, 'صدرت درجة جديدة في ملفك.'); msg('m3', 'تمت الإضافة.', 'good');
   };
   wireImport(su);
+  buildDirectory(true);
 }
 boot();
 </script>
