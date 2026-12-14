@@ -179,6 +179,80 @@ function formHTML(f, id, alias, track, cur, subs) {
 }
 function printForm(html) { $('printArea').innerHTML = html; window.print(); }
 // ===== الطالب =====
+// ===== المستشار الأكاديمي للطالب (تحليل تلقائي مبني على شروط الإدارة ودرجاته) =====
+var MARGIN = 5, TREND_WARN = 5;   // تقديرات استرشادية، وليست شروطاً رسمية
+function trendMap(rows) {
+  var by = {}; (rows || []).forEach(function (g) { (by[g.subject_id] = by[g.subject_id] || {})[g.term] = Number(g.score); });
+  var out = {};
+  Object.keys(by).forEach(function (i) {
+    var ts = TERMS.filter(function (t) { return by[i][t] !== undefined; });
+    if (ts.length) out[i] = { d: ts.length > 1 ? by[i][ts[ts.length - 1]] - by[i][ts[ts.length - 2]] : null };
+  });
+  return out;
+}
+function evalTrack(t, cur, tm) {
+  var rl = t.track_rules || []; if (!rl.length) return { t: t, n: 0 };
+  var items = rl.map(function (r) {
+    var c = cur[r.subject_id], sc = c ? Number(c.score) : null, m = Number(r.min_score);
+    return { sid: r.subject_id, sc: sc, m: m, st: sc === null ? 'miss' : sc < m ? 'low' : (sc - m < MARGIN ? 'near' : 'ok'), gap: sc === null ? null : sc - m, d: tm[r.subject_id] ? tm[r.subject_id].d : null };
+  });
+  var known = items.filter(function (i) { return i.sc !== null; });
+  return { t: t, n: items.length, items: items, met: items.filter(function (i) { return i.st === 'near' || i.st === 'ok'; }).length, avgGap: known.length ? known.reduce(function (a, i) { return a + i.gap; }, 0) / known.length : -999 };
+}
+function buildAdvice(ctx, prefId) {
+  var subs = ctx.subs, cur = ctx.cur, tm = ctx.tm, ids = Object.keys(cur);
+  if (!ids.length) return '<p class="note">لم تُرصد درجاتك بعد. بعد رصد نتائج أول اختبار سيحلّل المستشار درجاتك ويقول لك أي المواد ترفعها وأيها تحافظ عليها.</p>';
+  var lastT = ids.reduce(function (a, i) { return Math.max(a, TERMS.indexOf(cur[i].term)); }, 0);
+  var h = '<div class="gh"><b>تحليل مبني على نتائج ' + TLF[TERMS[lastT]] + '</b><span>تتجدد النصائح تلقائياً مع كل رصد جديد للدرجات</span></div>';
+  var sorted = ids.slice().sort(function (a, b) { return Number(cur[b].score) - Number(cur[a].score); });
+  var nm = function (i) { return esc(subs[i]) + ' (' + esc(cur[i].score) + ')'; };
+  h += '<p>💪 <b>أقوى موادك:</b> ' + sorted.slice(0, 2).map(nm).join('، ') + (ids.length > 3 ? '<br>🎯 <b>أحوج موادك للاهتمام:</b> ' + sorted.slice(-2).reverse().map(nm).join('، ') : '') + '</p>';
+  var ev = ctx.tr.map(function (t) { return evalTrack(t, cur, tm); }), rk = ev.filter(function (e) { return e.n > 0; });
+  if (!rk.length) return h + '<p class="note">لم تُدخل الإدارة شروط المسارات بعد، لذا لا يمكن مقارنة درجاتك بالمسارات. ستظهر النصائح التفصيلية فور إدخالها.</p>';
+  var frac = function (e) { return e.met / e.n; };
+  rk.sort(function (a, b) { return frac(b) - frac(a) || b.avgGap - a.avgGap; });
+  h += '<p><b>ترتيب المسارات حسب درجاتك الحالية:</b></p><ol>' + rk.map(function (e) { return '<li>' + esc(e.t.name) + ' — تحقق ' + e.met + ' من ' + e.n + ' شروط</li>'; }).join('') + '</ol>';
+  if (!prefId) return h + '<p class="note">اختر المسار الذي تميل إليه من الأعلى لأعطيك نصائح مفصّلة له.</p>' + advNote();
+  var pe = ev.filter(function (e) { return e.t.id === prefId; })[0];
+  if (!pe || !pe.n) return h + '<p class="note">لم تُحدَّد شروط المسار الذي اخترتَه بعد، فلا يمكن تقييمه.</p>' + advNote();
+  var low = pe.items.filter(function (i) { return i.st === 'low'; }).sort(function (a, b) { return a.gap - b.gap; });
+  var miss = pe.items.filter(function (i) { return i.st === 'miss'; }), near = pe.items.filter(function (i) { return i.st === 'near'; }), ok = pe.items.filter(function (i) { return i.st === 'ok'; });
+  h += '<div class="gh"><b>نصائح لمسار: ' + esc(pe.t.name) + '</b></div>';
+  h += '<p>' + (!low.length && !miss.length ? '✅ <b>درجاتك الحالية تحقق جميع شروط هذا المسار.</b>' : low.length ? '🔺 <b>تحتاج إلى رفع ' + low.length + ' ' + (low.length > 2 ? 'مواد' : 'مادة/مواد') + ' لتحقق شروط هذا المسار.</b>' : '❔ <b>تنقصك درجات لتقييم بعض المواد.</b>') + '</p><ul>';
+  low.forEach(function (i) { h += '<li>🔺 <b>ارفع ' + esc(subs[i.sid]) + ':</b> درجتك ' + i.sc + ' والحد المطلوب ' + i.m + ' — يلزمك +' + (i.m - i.sc).toFixed(1) + ' درجة.</li>'; });
+  miss.forEach(function (i) { h += '<li>❔ لا توجد درجة لمادة ' + esc(subs[i.sid]) + ' بعد، وهي مطلوبة لهذا المسار.</li>'; });
+  near.forEach(function (i) { h += '<li>⚠️ <b>حافظ على ' + esc(subs[i.sid]) + ':</b> ' + i.sc + ' فوق الحد (' + i.m + ') بـ ' + i.gap.toFixed(1) + ' فقط، وأي تراجع يعرّضها للخطر.</li>'; });
+  ok.forEach(function (i) { h += '<li>✅ ' + esc(subs[i.sid]) + ' ممتازة (' + i.sc + ' مقابل ' + i.m + ')، واصل.</li>'; });
+  pe.items.forEach(function (i) {
+    if (i.d !== null && i.d <= -TREND_WARN) h += '<li>📉 <b>انتبه:</b> تراجعت ' + esc(subs[i.sid]) + ' بمقدار ' + Math.abs(i.d).toFixed(1) + ' عن الفترة السابقة.</li>';
+    if (i.d !== null && i.d >= TREND_WARN) h += '<li>📈 أحسنت: تحسّنت ' + esc(subs[i.sid]) + ' بمقدار ' + i.d.toFixed(1) + '.</li>';
+  });
+  h += '</ul>';
+  var best = rk[0];
+  if (best.t.id !== pe.t.id && (frac(best) > frac(pe) || (frac(best) === frac(pe) && best.avgGap - pe.avgGap > MARGIN))) {
+    var strong = best.items.filter(function (i) { return i.st === 'ok'; }).map(function (i) { return esc(subs[i.sid]); }).join('، ');
+    h += '<div class="item"><b>💡 فكّر في مسار آخر:</b> درجاتك الحالية أقرب إلى <b>' + esc(best.t.name) + '</b> (تحقق ' + best.met + ' من ' + best.n + ' شروط)' + (strong ? '، وأنت متفوق في: ' + strong : '') + '. ناقش هذا الخيار مع مرشدك قبل أن تقرر.</div>';
+  } else if (best.t.id === pe.t.id) h += '<p>🎯 مسارك المفضّل هو الأنسب لدرجاتك الحالية بين المسارات.</p>';
+  return h + advNote();
+}
+function advNote() { return '<p class="note">هذه نصائح استرشادية آلية مبنية على الحدود الدنيا التي أدخلتها الإدارة ودرجاتك المسجلة (وهامش الأمان ' + MARGIN + ' درجات تقدير استرشادي)، وليست قراراً ولا ضماناً للقبول. القرار النهائي بعد مراجعة المرشد الأكاديمي.</p>'; }
+function advisorCard(ctx, pref) {
+  return card('🧭 مستشاري الأكاديمي',
+    '<p class="note">اختر المسار الذي تميل إليه كرغبة أولية <b>دون إرسال طلب</b>، وسيحلّل المستشار درجاتك وينصحك بما ترفعه وما تحافظ عليه، وبمسار آخر إن كان أنسب. تستطيع تغيير رغبتك في أي وقت.</p>' +
+    '<label for="pt">المسار الذي أميل إليه</label><select id="pt"><option value="">لم أحدد بعد</option>' + ctx.tr.map(function (t) { return '<option value="' + t.id + '"' + (t.id === pref ? ' selected' : '') + '>' + esc(t.name) + '</option>'; }).join('') + '</select>' +
+    '<button class="btn" id="ps" type="button">حفظ رغبتي</button><p class="msg" id="pm"></p><div id="adv">' + buildAdvice(ctx, pref) + '</div>');
+}
+function wireAdvisor(ctx, ans) {
+  $('pt').onchange = function () { $('adv').innerHTML = buildAdvice(ctx, this.value ? Number(this.value) : null); };
+  $('ps').onclick = async function () {
+    var v = $('pt').value, a = Object.assign({}, ans, { pref_track: v ? Number(v) : null });
+    var r = await sb.from('interests').upsert({ student_id: me.id, answers: a, updated_at: new Date().toISOString() });
+    if (r.error) return msg('pm', 'تعذر حفظ رغبتك.', 'err');
+    msg('pm', v ? 'حُفظت رغبتك الأولية، وسيراها مرشدك للاطلاع فقط ولا تُعدّ طلباً.' : 'أُلغيت رغبتك الأولية.', 'good');
+    if ($('tk') && v) $('tk').value = v;
+  };
+}
+
 function termsHTML(rows, subs) {
   var by = {}; (rows || []).forEach(function (g) { (by[g.term] = by[g.term] || {})[g.subject_id] = Number(g.score); });
   var ctx = '<span>العام الأكاديمي ' + acYear() + ' · ' + esc(SCHOOL) + '</span>', prev = null;
@@ -206,11 +280,13 @@ async function vStudent() {
     sb.from('subjects').select('id,name'),
     sb.from('grades_latest').select('subject_id,term,score,created_at').eq('student_id', me.id),
     sb.from('tracks').select('id,name,track_rules(subject_id,min_score)').eq('active', true),
-    sb.from('path_requests').select('id,status,reason,counselor_note,tracks(name),signed_forms(*)').eq('student_id', me.id).order('created_at', { ascending: false })
+    sb.from('path_requests').select('id,status,reason,counselor_note,tracks(name),signed_forms(*)').eq('student_id', me.id).order('created_at', { ascending: false }),
+    sb.from('interests').select('answers').eq('student_id', me.id).maybeSingle()
   ]);
+  var ans = (q[4].data && q[4].data.answers) || {}, pref = ans.pref_track ? Number(ans.pref_track) : null;
   var subs = {}; (q[0].data || []).forEach(function (s) { subs[s.id] = s.name; });
   var cur = latest(q[1].data), tr = q[2].data || [], reqs = q[3].data || [], ids = Object.keys(cur);
-  var gh = termsHTML(q[1].data, subs);
+  var gh = termsHTML(q[1].data, subs), ctx = { tr: tr, cur: cur, tm: trendMap(q[1].data), subs: subs };
   var th = tr.length ? tr.map(function (t) {
     var c = cmp(t.track_rules || [], cur, subs);
     return '<div class="item"><b>' + esc(t.name) + '</b>' + (c.n ? '<ul>' + c.html + '</ul>' : '<p class="note">لم تحدد الإدارة شروط هذا المسار بعد.</p>') + '</div>';
@@ -228,8 +304,9 @@ async function vStudent() {
     if ((r.status === 'signed' || r.status === 'approved') && f) extra = (scans[r.id] || '') + formHTML(f, r.id, me.alias, tk, cur, subs) + (r.status === 'approved' ? '<button class="btn" data-print="' + r.id + '">طباعة الاستمارة</button>' : '');
     return '<div class="item"><b>' + esc(tk) + '</b> ' + badge(r.status) + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + extra + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات.</p>';
-  $('main').innerHTML = card('📊 درجاتك', gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
+  $('main').innerHTML = card('📊 درجاتك', gh) + advisorCard(ctx, pref) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
   $('main').onclick = function (e) { var b = e.target.closest('button[data-print]'); if (b) printForm($('pf' + b.dataset.print).outerHTML); };
+  wireAdvisor(ctx, ans); if (pref && $('tk')) $('tk').value = pref;
   if ($('send')) $('send').onclick = async function () {
     if (!$('tk').value) return msg('sm', 'لا توجد مسارات متاحة.', 'err');
     var r = await sb.from('path_requests').insert({ student_id: me.id, track_id: Number($('tk').value), reason: $('rs').value.trim() });
@@ -315,19 +392,23 @@ async function buildDirectory(isAdmin, openAlias) {
     allRows(function () { return sb.from('counselor_students').select('counselor_id,student_id').order('student_id'); }),
     sb.from('profiles').select('id,alias').eq('role', 'counselor'),
     allRows(function () { return sb.from('path_requests').select('id,student_id,status,created_at,reason,counselor_note,tracks(name)').order('created_at', { ascending: false }).order('id'); }),
-    sb.from('subjects').select('id,name')
+    sb.from('subjects').select('id,name'),
+    allRows(function () { return sb.from('interests').select('student_id,answers').order('student_id'); }),
+    sb.from('tracks').select('id,name')
   ]);
   var subArr = q[5].data || [], subs = {}; subArr.forEach(function (s) { subs[s.id] = s.name; });
   var counselors = q[3].data || [], coAlias = {}, coId = {}; counselors.forEach(function (c) { coAlias[c.id] = c.alias; });
   q[2].forEach(function (x) { coId[x.student_id] = x.counselor_id; });
   var gBy = {}; q[1].forEach(function (g) { (gBy[g.student_id] = gBy[g.student_id] || []).push(g); });
   var rBy = {}; q[4].forEach(function (r) { (rBy[r.student_id] = rBy[r.student_id] || []).push(r); });
+  var tnm = {}; (q[7].data || []).forEach(function (t) { tnm[t.id] = t.name; });
+  var prefBy = {}; q[6].forEach(function (i) { var id = i.answers && i.answers.pref_track; if (id && tnm[id]) prefBy[i.student_id] = tnm[id]; });
   var byAlias = {};
   var list = q[0].map(function (s) {
     byAlias[s.alias] = s;
     var gr = gBy[s.id] || [], av = {}, ts = [];
     TERMS.forEach(function (t) { var v = gr.filter(function (g) { return g.term === t; }).map(function (g) { return Number(g.score); }); if (v.length) { av[t] = v.reduce(function (a, b) { return a + b; }, 0) / v.length; ts.push(t); } });
-    return { s: s, gr: gr, avg: ts.length ? av[ts[ts.length - 1]] : null, term: ts.length ? ts[ts.length - 1] : null, d: ts.length > 1 ? av[ts[ts.length - 1]] - av[ts[ts.length - 2]] : null, rq: rBy[s.id] || [], cid: coId[s.id] || '', co: coAlias[coId[s.id]] || '—' };
+    return { s: s, gr: gr, avg: ts.length ? av[ts[ts.length - 1]] : null, term: ts.length ? ts[ts.length - 1] : null, d: ts.length > 1 ? av[ts[ts.length - 1]] - av[ts[ts.length - 2]] : null, rq: rBy[s.id] || [], pref: prefBy[s.id] || '', cid: coId[s.id] || '', co: coAlias[coId[s.id]] || '—' };
   });
   var OPEN = openAlias || null;
   var classes = Array.from(new Set(list.map(function (x) { return x.s.class_name || ''; }).filter(Boolean))).sort();
@@ -341,7 +422,7 @@ async function buildDirectory(isAdmin, openAlias) {
       '<details style="margin-top:10px"><summary><b>🔗 إظهار أسماء الطلاب</b> (' + Object.keys(NAMES).length + ' اسم مربوط)</summary><p class="note">المنصة لا تخزّن الأسماء. اختر ملفاً عندك فيه عمود «الاسم» مع «الرمز» (مثل credentials.csv) أو مع «الرقم الأكاديمي» وأدخل عبارة السر. يُقرأ الملف في متصفحك فقط.</p><input type="file" id="nf" accept=".xlsx,.xls,.csv"><label for="np2">عبارة السر (للملف بالرقم الأكاديمي فقط)</label><input id="np2" type="password" autocomplete="new-password"><label class="chk"><input type="checkbox" id="nk"' + (hasKept() ? ' checked' : '') + '><span>تذكّر الأسماء على هذا الجهاز (لا تفعّله على جهاز مشترك)</span></label><div class="row2"><button class="btn" id="nb" type="button">ربط الأسماء</button><button class="btn no" id="nx" type="button">نسيان الأسماء</button></div><p class="msg" id="nm"></p></details>') +
     '<div id="sd"></div>';
 
-  function stBadge(x) { var r = x.rq[0]; return r ? esc(r.tracks ? r.tracks.name : '') + ' ' + badge(r.status) : '<span class="note">لم يختر</span>'; }
+  function stBadge(x) { var r = x.rq[0]; return r ? esc(r.tracks ? r.tracks.name : '') + ' ' + badge(r.status) : (x.pref ? '<span class="note">رغبة أولية: ' + esc(x.pref) + '</span>' : '<span class="note">لم يختر</span>'); }
   function view() {
     var t = $('dq').value.trim().toLowerCase(), c = $('dc').value, f = $('df').value, so = $('ds').value;
     var r = list.filter(function (x) {
@@ -370,6 +451,7 @@ async function buildDirectory(isAdmin, openAlias) {
     var nm = NAMES[x.s.alias];
     var gr = x.gr.slice().sort(function (a, b) { return TERMS.indexOf(a.term) - TERMS.indexOf(b.term) || String(subs[a.subject_id]).localeCompare(String(subs[b.subject_id])); });
     var h = '<div class="dh2"><div><h3 class="ct" style="margin:0">' + esc(nm || x.s.alias) + '</h3><span class="note">الرمز: ' + esc(x.s.alias) + ' · الشعبة: ' + esc(x.s.class_name || '—') + (isAdmin ? ' · المرشد: ' + esc(x.co) : '') + '</span></div><button class="btn ghost" data-ac="close" type="button">إغلاق ✕</button></div>';
+    if (x.pref) h += '<p class="note">🧭 رغبته الأولية (غير مرسلة كطلب): <b>' + esc(x.pref) + '</b></p>';
     if (isAdmin) h += '<div class="row2"><button class="btn" data-ac="edit" type="button">✏️ تعديل البيانات</button><button class="btn" data-ac="pw" type="button">🔑 كلمة سر جديدة</button><button class="btn no" data-ac="del" type="button">🗑️ حذف الطالب</button></div>' +
       '<div class="item" id="ef" hidden><b>تعديل بيانات الطالب</b><label for="ec">الشعبة</label><input id="ec" maxlength="20" value="' + esc(x.s.class_name || '') + '"><label for="eo">المرشد</label><select id="eo"><option value="">— بلا مرشد —</option>' + counselors.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === x.cid ? ' selected' : '') + '>' + esc(c.alias) + '</option>'; }).join('') + '</select><button class="btn ok" data-ac="save" type="button">حفظ</button></div>';
     h += '<p class="msg" id="am"></p>';
@@ -423,7 +505,7 @@ async function buildDirectory(isAdmin, openAlias) {
       var v = $('av').value; if (v === '' || !(Number(v) >= 0 && Number(v) <= 100)) return msg('am', 'أدخل درجة بين 0 و100.', 'err');
       var r3 = await sb.from('grades').insert({ student_id: x.s.id, subject_id: Number($('as').value), term: $('at').value, score: Number(v), source: 'manual' });
       if (r3.error) return msg('am', 'تعذرت الإضافة.', 'err');
-      await notify(x.s.id, 'صدرت درجة جديدة في ملفك.'); return reload();
+      await notify(x.s.id, 'صدرت درجة جديدة في ملفك. راجع نصائح مستشارك الأكاديمي.'); return reload();
     }
     if (ge) {
       var p = ge.dataset.ge.split('|'), nv = prompt('الدرجة الجديدة لمادة ' + subs[p[0]] + ' (' + (TL[p[1]] || p[1]) + ') من 0 إلى 100:', p[2]);
@@ -574,7 +656,7 @@ function wireImport(su) {
       if (r.error) { return msg('mi', 'توقف الاستيراد عند الدفعة ' + (i / 200 + 1) + '. أعد المعاينة لإكمال المتبقي.', 'err'); }
       msg('mi', 'تم رصد ' + Math.min(i + 200, rows.length) + ' من ' + rows.length + '…');
     }
-    await sb.from('notifications').insert(IMP.students.map(function (id) { return { user_id: id, body: 'صدرت درجات جديدة (' + IMP.term + ').' }; }));
+    await sb.from('notifications').insert(IMP.students.map(function (id) { return { user_id: id, body: 'صدرت درجات جديدة (' + (TLF[IMP.term] || IMP.term) + '). راجع نصائح مستشارك الأكاديمي.' }; }));
     $('ipo').innerHTML = ''; msg('mi', 'اكتمل رصد ' + rows.length + ' درجة.', 'good'); buildDirectory(true);
   }
   async function doReg(items) {
