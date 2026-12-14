@@ -243,8 +243,15 @@ function advisorCard(ctx, pref) {
     '<button class="btn" id="ps" type="button">حفظ رغبتي</button><p class="msg" id="pm"></p><div id="adv">' + buildAdvice(ctx, pref) + '</div>');
 }
 function wireAdvisor(ctx, ans) {
-  $('pt').onchange = function () { $('adv').innerHTML = buildAdvice(ctx, this.value ? Number(this.value) : null); };
-  $('ps').onclick = async function () {
+  $('pt').onchange = function () {
+  if ($('tk') && this.value) $('tk').value = this.value;
+  $('adv').innerHTML = buildAdvice(ctx, this.value ? Number(this.value) : null);
+};
+if ($('tk')) $('tk').onchange = function () {
+  $('pt').value = this.value;
+  $('adv').innerHTML = buildAdvice(ctx, Number(this.value));
+  $('adv').scrollIntoView({ behavior: 'smooth' });
+};
     var v = $('pt').value, a = Object.assign({}, ans, { pref_track: v ? Number(v) : null });
     var r = await sb.from('interests').upsert({ student_id: me.id, answers: a, updated_at: new Date().toISOString() });
     if (r.error) return msg('pm', 'تعذر حفظ رغبتك.', 'err');
