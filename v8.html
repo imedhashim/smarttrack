@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v8</title>
+<title>مساري الذكي — منصة الإرشاد الأكاديمي والمهني</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--p:#1e3a8a;--s:#2563eb;--a:#047857;--bg:#f8fafc;--text:#1e293b;--bd:#e2e8f0;--mu:#475569;--dg:#b91c1c}
@@ -16,7 +16,14 @@ body{background:var(--bg);color:var(--text)}
 .sub{text-align:center;color:var(--mu);margin-bottom:12px}
 label{display:block;font-weight:700;margin:10px 0 6px}
 input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:12px;font-size:16px;background:#fff}
-header{background:var(--p);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0}
+header{background:var(--p);color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;gap:10px;flex-wrap:wrap;z-index:50}
+.brand{display:flex;align-items:center;gap:10px}.brand img{height:48px;background:#fff;border-radius:8px;padding:3px}
+.bt{display:flex;flex-direction:column;line-height:1.5}.bt b{font-size:14px}.bt span{font-size:13px;opacity:.9}
+.hr{display:flex;align-items:center;gap:10px}.hr b{font-size:18px}.hr span{font-size:13px;opacity:.9}
+.lgo{text-align:center}.lgo img{height:70px;margin-bottom:6px}
+.gh{background:#eff6ff;border:1px solid var(--s);border-radius:12px;padding:10px 14px;margin:14px 0 6px;display:flex;flex-direction:column;gap:2px}
+.gh b{color:var(--p);font-size:16px}.gh span{color:var(--mu);font-size:13px}
+.lg{display:flex;align-items:center;gap:8px}.mlogo{height:64px}
 .hb{background:none;border:1px solid #fff;color:#fff;padding:6px 14px;border-radius:8px;cursor:pointer;font-weight:700}
 main{max-width:900px;margin:0 auto;padding:18px}
 .card{background:#fff;border-radius:18px;padding:20px;margin-bottom:16px;border:1px solid var(--bd)}
@@ -66,7 +73,7 @@ li{margin:6px 18px;line-height:1.7}
 <body>
 <div id="login">
  <form class="lc" id="lf">
-  <h1>SmartTrack v8</h1><p class="sub">بوابة الإرشاد الأكاديمي</p>
+  <div class="lgo"><img src="logo-moe.png" alt="شعار الوزارة" onerror="this.remove()"></div><h1>مساري الذكي</h1><p class="sub">منصة الإرشاد الأكاديمي والمهني<br>مدرسة محمد بن عبد الوهاب الثانوية للبنين<br>دولة قطر — وزارة التربية والتعليم والتعليم العالي</p>
   <label for="u">الرمز (اسم المستخدم)</label><input id="u" autocomplete="username" required>
   <label for="p">كلمة السر</label><input id="p" type="password" autocomplete="current-password" required>
   <button class="btn full" type="submit">دخول</button>
@@ -75,7 +82,7 @@ li{margin:6px 18px;line-height:1.7}
  </form>
 </div>
 <div id="app" hidden>
- <header><b>SmartTrack v8 <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
+ <header><div class="brand"><img src="logo-moe.png" alt="شعار الوزارة" onerror="this.remove()"><div class="bt"><b>دولة قطر — وزارة التربية والتعليم والتعليم العالي</b><span>مدرسة محمد بن عبد الوهاب الثانوية للبنين</span></div></div><div class="hr"><b>مساري الذكي</b><span id="who"></span><button class="hb" id="out" type="button">خروج</button></div></header>
  <main id="main"></main>
 </div>
 <div id="printArea" aria-hidden="true"></div>
@@ -83,6 +90,11 @@ li{margin:6px 18px;line-height:1.7}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 'use strict';
+var SCHOOL = 'مدرسة محمد بن عبد الوهاب الثانوية للبنين';
+var MOE = 'وزارة التربية والتعليم والتعليم العالي';
+var APP = 'مساري الذكي';
+var TLF = { 'S1-mid': 'منتصف الفصل الدراسي الأول', 'S1-end': 'نهاية الفصل الدراسي الأول', 'S2-mid': 'منتصف الفصل الدراسي الثاني', 'S2-end': 'نهاية الفصل الدراسي الثاني' };
+function acYear() { var d = new Date(), y = d.getFullYear(); return d.getMonth() >= 7 ? y + '–' + (y + 1) : (y - 1) + '–' + y; }
 var SB_URL = 'https://qcrfirvpxrbrtqadfqhm.supabase.co';
 var SB_KEY = 'sb_publishable_khOpWsxq24mEARblLpHrWg_9VRtSYiO';
 var sb = supabase.createClient(SB_URL, SB_KEY), me = null;
@@ -158,8 +170,8 @@ function formHTML(f, id, alias, track, cur, subs) {
   var dt = new Date(f.final_at || f.signed_at).toISOString().slice(0, 10).replace(/-/g, '/');
   var im = function (s) { return sigOk(s) ? '<img alt="توقيع" src="' + s + '">' : ''; };
   return '<div class="doc" id="pf' + id + '">' +
-    '<div class="dh"><div class="dr"><b>دولة قطر</b><b>وزارة التربية والتعليم والتعليم العالي</b><span>قسم الإرشاد الأكاديمي والمهني</span></div><div class="logo">SmartTrack</div><div class="dl"><span>Date: ' + esc(dt) + '</span><span>Ref: ' + esc(ref) + '</span></div></div>' +
-    '<h2>استمارة اعتماد المسار الدراسي (الصف العاشر)</h2>' +
+    '<div class="dh"><div class="dr"><b>دولة قطر</b><b>' + MOE + '</b><b>' + SCHOOL + '</b><span>قسم الإرشاد الأكاديمي والمهني</span></div><div class="lg"><img class="mlogo" src="logo-moe.png" alt="شعار الوزارة" onerror="this.remove()"><div class="logo">' + APP + '</div></div><div class="dl"><span>Date: ' + esc(dt) + '</span><span>Ref: ' + esc(ref) + '</span></div></div>' +
+    '<h2>استمارة اعتماد المسار الدراسي (الصف العاشر)</h2><p class="note" style="text-align:center">العام الأكاديمي ' + acYear() + '</p>' +
     '<table>' + rows.map(function (r) { return '<tr><td class="k">' + esc(r[0]) + ':</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
     '<div class="tbox"><b>المسار الدراسي المعتمد من المرشد الأكاديمي:</b><h3>' + esc(track) + '</h3><p class="note">بناءً على درجات الطالب وميوله واختياره، وبعد مراجعة المرشد الأكاديمي، تم اعتماد هذا المسار. هذا الاعتماد لا يمثل ضماناً للقبول الجامعي.</p></div>' +
     '<div class="sg"><b>توقيع المرشد الأكاديمي</b><div class="sl"><span>' + (f.final_at ? 'اعتُمد: ' + esc(f.counselor_alias || '') + ' — ' + esc(fd(f.final_at)) : (f.pre ? 'موافقة مبدئية — يُعتمد نهائياً بعد استلام النسخة الموقّعة' : 'بانتظار الاعتماد النهائي')) + '</span></div><small>(الختم الرسمي للمدرسة)</small></div>' +
@@ -201,7 +213,7 @@ async function vStudent() {
     if ((r.status === 'signed' || r.status === 'approved') && f) extra = (scans[r.id] || '') + formHTML(f, r.id, me.alias, tk, cur, subs) + (r.status === 'approved' ? '<button class="btn" data-print="' + r.id + '">طباعة الاستمارة</button>' : '');
     return '<div class="item"><b>' + esc(tk) + '</b> ' + badge(r.status) + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + extra + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات.</p>';
-  $('main').innerHTML = card('📊 درجاتك', gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
+  $('main').innerHTML = card('📊 درجاتك', '<p class="note">العام الأكاديمي ' + acYear() + ' · ' + esc(SCHOOL) + '</p>' + gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
   $('main').onclick = function (e) { var b = e.target.closest('button[data-print]'); if (b) printForm($('pf' + b.dataset.print).outerHTML); };
   if ($('send')) $('send').onclick = async function () {
     if (!$('tk').value) return msg('sm', 'لا توجد مسارات متاحة.', 'err');
@@ -346,10 +358,16 @@ async function buildDirectory(isAdmin, openAlias) {
     if (isAdmin) h += '<div class="row2"><button class="btn" data-ac="edit" type="button">✏️ تعديل البيانات</button><button class="btn" data-ac="pw" type="button">🔑 كلمة سر جديدة</button><button class="btn no" data-ac="del" type="button">🗑️ حذف الطالب</button></div>' +
       '<div class="item" id="ef" hidden><b>تعديل بيانات الطالب</b><label for="ec">الشعبة</label><input id="ec" maxlength="20" value="' + esc(x.s.class_name || '') + '"><label for="eo">المرشد</label><select id="eo"><option value="">— بلا مرشد —</option>' + counselors.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === x.cid ? ' selected' : '') + '>' + esc(c.alias) + '</option>'; }).join('') + '</select><button class="btn ok" data-ac="save" type="button">حفظ</button></div>';
     h += '<p class="msg" id="am"></p>';
-    h += '<h4 class="ct" style="margin-top:14px">📚 الدرجات</h4>' + (isAdmin ? (gr.length ? '<div class="tw"><table><tr><th>المادة</th><th>الفترة</th><th>الدرجة</th><th></th></tr>' + gr.map(function (g) {
-      return '<tr><td>' + esc(subs[g.subject_id]) + '</td><td>' + esc(TL[g.term] || g.term) + '</td><td><b>' + esc(g.score) + '</b></td><td><button class="btn" data-ge="' + g.subject_id + '|' + esc(g.term) + '|' + esc(g.score) + '">تعديل</button> <button class="btn no" data-gd="' + g.subject_id + '|' + esc(g.term) + '">حذف</button></td></tr>';
-    }).join('') + '</table></div>' : '<p class="note">لا توجد درجات.</p>') +
-      '<div class="item"><b>➕ إضافة درجة</b><div class="row2"><select id="as">' + opts(subArr, 'id', 'name') + '</select><select id="at">' + TERMS.map(function (t) { return '<option value="' + t + '">' + TL[t] + '</option>'; }).join('') + '</select><input id="av" type="number" min="0" max="100" step="0.1" placeholder="الدرجة"><button class="btn ok" data-ac="ga" type="button">إضافة</button></div></div>' : pivot(x.gr, subs));
+    var ctx = '<span>العام الأكاديمي ' + acYear() + ' · ' + esc(SCHOOL) + '</span>', byT = {};
+    x.gr.forEach(function (g) { (byT[g.term] = byT[g.term] || []).push(g); });
+    var grHtml = TERMS.filter(function (t) { return byT[t]; }).map(function (t) {
+      var rs = byT[t].slice().sort(function (a, b) { return String(subs[a.subject_id]).localeCompare(String(subs[b.subject_id])); });
+      return '<div class="gh"><b>درجات ' + TLF[t] + '</b>' + ctx + '</div><div class="tw"><table><tr><th>المادة</th><th>الدرجة</th><th></th></tr>' + rs.map(function (g) {
+        return '<tr><td>' + esc(subs[g.subject_id]) + '</td><td><b>' + esc(g.score) + '</b></td><td><button class="btn" data-ge="' + g.subject_id + '|' + esc(g.term) + '|' + esc(g.score) + '">تعديل</button> <button class="btn no" data-gd="' + g.subject_id + '|' + esc(g.term) + '">حذف</button></td></tr>';
+      }).join('') + '</table></div>';
+    }).join('');
+    var addForm = '<div class="item"><b>➕ إضافة درجة</b><div class="row2"><select id="as">' + opts(subArr, 'id', 'name') + '</select><select id="at">' + TERMS.map(function (t) { return '<option value="' + t + '">' + TLF[t] + '</option>'; }).join('') + '</select><input id="av" type="number" min="0" max="100" step="0.1" placeholder="الدرجة"><button class="btn ok" data-ac="ga" type="button">إضافة</button></div></div>';
+    h += '<h4 class="ct" style="margin-top:14px">📚 الدرجات</h4>' + (isAdmin ? (grHtml || '<p class="note">لا توجد درجات.</p>') + addForm : '<div class="gh"><b>درجات الطالب</b>' + ctx + '</div>' + pivot(x.gr, subs));
     h += '<h4 class="ct" style="margin-top:14px">🎯 المسار وطلبات الاعتماد</h4>' + (x.rq.length ? x.rq.map(function (r) {
       return '<div class="item"><b>' + esc(r.tracks && r.tracks.name) + '</b> ' + badge(r.status) + '<p class="note">' + esc(fd(r.created_at)) + '</p>' + (r.reason ? '<p class="note">سبب الطالب: ' + esc(r.reason) + '</p>' : '') + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + '</div>';
     }).join('') : '<p class="note">لم يختر الطالب مساراً بعد.</p>');
