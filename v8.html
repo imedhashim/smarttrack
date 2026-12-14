@@ -281,7 +281,7 @@ function chip(l, n) { return '<div class="chip"><b>' + n + '</b>' + l + '</div>'
 
 async function buildDirectory(isAdmin, openAlias) {
   var host = $('dir'); if (!host) return;
-  host.innerHTML = '<p class="note">جارٍ التحميل…</p>';
+  host.innerHTML = '<p class="note">جارٍ التحميل…</p>'; ALLERR = '';
   var q = await Promise.all([
     allRows(function () { return sb.from('profiles').select('id,alias,class_name,ref_hash').eq('role', 'student').order('alias'); }),
     allRows(function () { return sb.from('grades_latest').select('student_id,subject_id,term,score,created_at').order('student_id').order('subject_id').order('term'); }),
@@ -305,13 +305,13 @@ async function buildDirectory(isAdmin, openAlias) {
   var OPEN = openAlias || null;
   var classes = Array.from(new Set(list.map(function (x) { return x.s.class_name || ''; }).filter(Boolean))).sort();
   var waiting = list.filter(function (x) { var r = x.rq[0]; return r && (r.status === 'pending' || r.status === 'signed'); }).length;
-  host.innerHTML = '<div class="chips">' + chip('الطلاب', list.length) + chip('بلا درجات', list.filter(function (x) { return !x.gr.length; }).length) + chip('بانتظار المرشد', waiting) + (isAdmin ? chip('بلا مرشد', list.filter(function (x) { return !x.cid; }).length) : '') + '</div>' +
+  host.innerHTML = (ALLERR ? '<p class="msg err">تعذّر جلب بعض البيانات: ' + esc(ALLERR) + '</p>' : '') + '<div class="chips">' + chip('الطلاب', list.length) + chip('بلا درجات', list.filter(function (x) { return !x.gr.length; }).length) + chip('بانتظار المرشد', waiting) + (isAdmin ? chip('بلا مرشد', list.filter(function (x) { return !x.cid; }).length) : '') + '</div>' +
     card('👥 قائمة الطلاب',
-      '<div class="row2"><input id="dq" placeholder="🔍 بحث بالاسم أو الرمز"><select id="dc"><option value="">كل الشعب</option>' + classes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
+      '<div class="row2"><input id="dq" name="student-search" type="search" autocomplete="off" placeholder="🔍 بحث بالاسم أو الرمز"><select id="dc"><option value="">كل الشعب</option>' + classes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<select id="df"><option value="">كل الحالات</option><option value="ng">بلا درجات</option><option value="pw">بانتظار المرشد</option><option value="nr">لم يختر مساراً</option>' + (isAdmin ? '<option value="nc">بلا مرشد</option>' : '') + '</select>' +
       '<select id="ds"><option value="a">ترتيب بالرمز</option><option value="lo">المتوسط الأدنى أولاً</option><option value="hi">المتوسط الأعلى أولاً</option><option value="dn">أكبر تراجع أولاً</option></select></div>' +
       '<div id="dt"></div><div class="row2"><button class="btn ghost" id="dx" type="button">⬇️ تصدير القائمة CSV</button></div>' +
-      '<details style="margin-top:10px"><summary><b>🔗 إظهار أسماء الطلاب</b> (' + Object.keys(NAMES).length + ' اسم مربوط)</summary><p class="note">المنصة لا تخزّن الأسماء. اختر ملفاً عندك فيه عمود «الاسم» مع «الرمز» (مثل credentials.csv) أو مع «الرقم الأكاديمي» وأدخل عبارة السر. يُقرأ الملف في متصفحك فقط.</p><input type="file" id="nf" accept=".xlsx,.xls,.csv"><label for="np2">عبارة السر (للملف بالرقم الأكاديمي فقط)</label><input id="np2" type="password" autocomplete="off"><label class="chk"><input type="checkbox" id="nk"' + (hasKept() ? ' checked' : '') + '><span>تذكّر الأسماء على هذا الجهاز (لا تفعّله على جهاز مشترك)</span></label><div class="row2"><button class="btn" id="nb" type="button">ربط الأسماء</button><button class="btn no" id="nx" type="button">نسيان الأسماء</button></div><p class="msg" id="nm"></p></details>') +
+      '<details style="margin-top:10px"><summary><b>🔗 إظهار أسماء الطلاب</b> (' + Object.keys(NAMES).length + ' اسم مربوط)</summary><p class="note">المنصة لا تخزّن الأسماء. اختر ملفاً عندك فيه عمود «الاسم» مع «الرمز» (مثل credentials.csv) أو مع «الرقم الأكاديمي» وأدخل عبارة السر. يُقرأ الملف في متصفحك فقط.</p><input type="file" id="nf" accept=".xlsx,.xls,.csv"><label for="np2">عبارة السر (للملف بالرقم الأكاديمي فقط)</label><input id="np2" type="password" autocomplete="new-password"><label class="chk"><input type="checkbox" id="nk"' + (hasKept() ? ' checked' : '') + '><span>تذكّر الأسماء على هذا الجهاز (لا تفعّله على جهاز مشترك)</span></label><div class="row2"><button class="btn" id="nb" type="button">ربط الأسماء</button><button class="btn no" id="nx" type="button">نسيان الأسماء</button></div><p class="msg" id="nm"></p></details>') +
     '<div id="sd"></div>';
 
   function stBadge(x) { var r = x.rq[0]; return r ? esc(r.tracks ? r.tracks.name : '') + ' ' + badge(r.status) : '<span class="note">لم يختر</span>'; }
@@ -356,7 +356,7 @@ async function buildDirectory(isAdmin, openAlias) {
     $('sd').innerHTML = card('📂 ملف الطالب', h);
   }
   async function reload() { await buildDirectory(isAdmin, OPEN); }
-  draw(); if (OPEN) detail();
+  $('dq').value = ''; draw(); if (OPEN) detail();
   ['dq', 'dc', 'df', 'ds'].forEach(function (id) { $(id).oninput = draw; $(id).onchange = draw; });
   host.onclick = async function (e) {
     var t = e.target, row = t.closest('tr[data-d]');
@@ -447,9 +447,10 @@ function genPw() {
   var a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', u = new Uint32Array(10); crypto.getRandomValues(u);
   return Array.from(u).map(function (x) { return a[x % a.length]; }).join('');
 }
+var ALLERR = '';
 async function allRows(mk) {
   var out = [], i = 0;
-  for (;;) { var r = await mk().range(i, i + 999); if (r.error) return out; out = out.concat(r.data || []); if ((r.data || []).length < 1000) break; i += 1000; }
+  for (;;) { var r = await mk().range(i, i + 999); if (r.error) { ALLERR = r.error.message; return out; } out = out.concat(r.data || []); if ((r.data || []).length < 1000) break; i += 1000; }
   return out;
 }
 function downloadCSV(name, rows) {
@@ -459,7 +460,7 @@ function downloadCSV(name, rows) {
 function importCards(su) {
   return card('📥 استيراد الطلاب والدرجات (Excel / CSV)',
     '<p class="note">يُقرأ الملف داخل متصفحك فقط. لا تُرفع الأسماء ولا الأرقام الأكاديمية؛ يُحفظ في المنصة رمز مستعار ومعرّف مشفّر ودرجات فقط.</p>' +
-    '<label for="ip">عبارة السر للتشفير (6 أحرف فأكثر)</label><input id="ip" type="password" autocomplete="off"><p class="note">احفظها في مكان آمن: لا تُخزَّن في أي مكان، وبدونها لا تتطابق الأرقام الأكاديمية عند رصد الدرجات لاحقاً. استخدم نفس العبارة دائماً.</p>' +
+    '<label for="ip">عبارة السر للتشفير (6 أحرف فأكثر)</label><input id="ip" type="password" autocomplete="new-password"><p class="note">احفظها في مكان آمن: لا تُخزَّن في أي مكان، وبدونها لا تتطابق الأرقام الأكاديمية عند رصد الدرجات لاحقاً. استخدم نفس العبارة دائماً.</p>' +
     '<label for="im">العملية</label><select id="im"><option value="reg">تسجيل طلاب جدد</option><option value="grades">رصد درجات</option></select>' +
     '<div id="igw" hidden><label for="it">الفترة</label><select id="it">' + TERMS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select></div>' +
     '<label for="if">الملف (.xlsx أو .csv)</label><input id="if" type="file" accept=".xlsx,.xls,.csv">' +
@@ -541,7 +542,7 @@ function wireImport(su) {
       msg('mi', 'تم رصد ' + Math.min(i + 200, rows.length) + ' من ' + rows.length + '…');
     }
     await sb.from('notifications').insert(IMP.students.map(function (id) { return { user_id: id, body: 'صدرت درجات جديدة (' + IMP.term + ').' }; }));
-    $('ipo').innerHTML = ''; msg('mi', 'اكتمل رصد ' + rows.length + ' درجة.', 'good');
+    $('ipo').innerHTML = ''; msg('mi', 'اكتمل رصد ' + rows.length + ' درجة.', 'good'); buildDirectory(true);
   }
   async function doReg(items) {
     var ex = await allRows(function () { return sb.from('profiles').select('alias').like('alias', 's%').order('alias'); }), n = 0;
@@ -564,7 +565,7 @@ function wireImport(su) {
       await sleep(1200);
     }
     if (done) downloadCSV('credentials.csv', creds);
-    msg('mi', 'اكتمل تسجيل ' + done + ' طالباً' + (bad ? ' (تعذر ' + bad + ')' : '') + '. نُزّل ملف credentials.csv على جهازك فقط: فيه الرمز وكلمة السر والاسم. احفظه بسرية ووزّع كلمات السر ثم احذفه.', 'good');
+    msg('mi', 'اكتمل تسجيل ' + done + ' طالباً' + (bad ? ' (تعذر ' + bad + ')' : '') + '. نُزّل ملف credentials.csv على جهازك فقط: فيه الرمز وكلمة السر والاسم. احفظه بسرية ووزّع كلمات السر ثم احذفه.', 'good'); buildDirectory(true);
   }
 }
 
