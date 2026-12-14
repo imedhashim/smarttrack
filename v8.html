@@ -94,7 +94,7 @@ var SCHOOL = 'مدرسة محمد بن عبد الوهاب الثانوية لل
 var MOE = 'وزارة التربية والتعليم والتعليم العالي';
 var APP = 'مساري الذكي';
 var TLF = { 'S1-mid': 'منتصف الفصل الدراسي الأول', 'S1-end': 'نهاية الفصل الدراسي الأول', 'S2-mid': 'منتصف الفصل الدراسي الثاني', 'S2-end': 'نهاية الفصل الدراسي الثاني' };
-function acYear() { var d = new Date(), y = d.getFullYear(); return d.getMonth() >= 7 ? y + '–' + (y + 1) : (y - 1) + '–' + y; }
+function acYear() { var d = new Date(), y = d.getFullYear(); return '<bdi dir="ltr">' + (d.getMonth() >= 7 ? y + '/' + (y + 1) : (y - 1) + '/' + y) + '</bdi>'; }
 var SB_URL = 'https://qcrfirvpxrbrtqadfqhm.supabase.co';
 var SB_KEY = 'sb_publishable_khOpWsxq24mEARblLpHrWg_9VRtSYiO';
 var sb = supabase.createClient(SB_URL, SB_KEY), me = null;
@@ -179,6 +179,21 @@ function formHTML(f, id, alias, track, cur, subs) {
 }
 function printForm(html) { $('printArea').innerHTML = html; window.print(); }
 // ===== الطالب =====
+function termsHTML(rows, subs) {
+  var by = {}; (rows || []).forEach(function (g) { (by[g.term] = by[g.term] || {})[g.subject_id] = Number(g.score); });
+  var ctx = '<span>العام الأكاديمي ' + acYear() + ' · ' + esc(SCHOOL) + '</span>', prev = null;
+  return TERMS.map(function (t) {
+    var h = '<div class="gh"><b>درجات ' + TLF[t] + '</b>' + ctx + '</div>', d = by[t];
+    if (!d) return h + '<p class="note">لم تصدر درجات هذه الفترة بعد.</p>';
+    var ids = Object.keys(d), sum = 0;
+    var body = ids.map(function (i) {
+      sum += d[i]; var p = prev && prev[i] !== undefined ? d[i] - prev[i] : null;
+      return '<tr><td>' + esc(subs[i]) + '</td><td><b>' + esc(d[i]) + '</b></td><td>' + (p === null ? '—' : p > 0 ? '▲ +' + p.toFixed(1) : p < 0 ? '▼ ' + p.toFixed(1) : '=') + '</td></tr>';
+    }).join('');
+    prev = d;
+    return h + '<div class="tw"><table><tr><th>المادة</th><th>الدرجة</th><th>التغيّر عن الفترة السابقة</th></tr>' + body + '<tr><td><b>المتوسط</b></td><td colspan="2"><b>' + (sum / ids.length).toFixed(1) + '</b></td></tr></table></div>';
+  }).join('');
+}
 async function scanHTML(path) {
   if (!path) return '';
   var u = await sb.storage.from('signed-forms').createSignedUrl(path, 3600);
@@ -195,7 +210,7 @@ async function vStudent() {
   ]);
   var subs = {}; (q[0].data || []).forEach(function (s) { subs[s.id] = s.name; });
   var cur = latest(q[1].data), tr = q[2].data || [], reqs = q[3].data || [], ids = Object.keys(cur);
-  var gh = pivot(q[1].data, subs);
+  var gh = termsHTML(q[1].data, subs);
   var th = tr.length ? tr.map(function (t) {
     var c = cmp(t.track_rules || [], cur, subs);
     return '<div class="item"><b>' + esc(t.name) + '</b>' + (c.n ? '<ul>' + c.html + '</ul>' : '<p class="note">لم تحدد الإدارة شروط هذا المسار بعد.</p>') + '</div>';
@@ -213,7 +228,7 @@ async function vStudent() {
     if ((r.status === 'signed' || r.status === 'approved') && f) extra = (scans[r.id] || '') + formHTML(f, r.id, me.alias, tk, cur, subs) + (r.status === 'approved' ? '<button class="btn" data-print="' + r.id + '">طباعة الاستمارة</button>' : '');
     return '<div class="item"><b>' + esc(tk) + '</b> ' + badge(r.status) + (r.counselor_note ? '<p class="note">ملاحظة المرشد: ' + esc(r.counselor_note) + '</p>' : '') + extra + '</div>';
   }).join('') : '<p class="note">لا توجد طلبات.</p>';
-  $('main').innerHTML = card('📊 درجاتك', '<p class="note">العام الأكاديمي ' + acYear() + ' · ' + esc(SCHOOL) + '</p>' + gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
+  $('main').innerHTML = card('📊 درجاتك', gh) + card('🎯 المسارات وشروطها', th) + card('📨 طلب اعتماد مسار', rf) + card('📋 طلباتك', rh) + await notifs();
   $('main').onclick = function (e) { var b = e.target.closest('button[data-print]'); if (b) printForm($('pf' + b.dataset.print).outerHTML); };
   if ($('send')) $('send').onclick = async function () {
     if (!$('tk').value) return msg('sm', 'لا توجد مسارات متاحة.', 'err');
