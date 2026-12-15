@@ -30,6 +30,8 @@ main{max-width:900px;margin:0 auto;padding:18px}
 .ct{color:var(--p);font-size:18px;margin-bottom:10px}
 .btn{padding:11px 20px;border-radius:12px;border:none;font-weight:700;cursor:pointer;color:#fff;background:var(--p);font-size:15px;margin-top:10px}
 .btn.ok{background:var(--a)}.btn.no{background:var(--dg)}.btn.full{width:100%}
+.btn.ghost{background:#fff;color:var(--p);border:1px solid var(--p)}
+.row2{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.row2>*{flex:1;min-width:140px}.row2 .btn{margin-top:0}
 .msg{margin-top:8px;font-size:14px;min-height:1.3em}.msg.err{color:var(--dg)}.msg.good{color:var(--a)}
 .note{color:var(--mu);font-size:14px;line-height:1.8}
 .bd{padding:3px 10px;border-radius:10px;background:#fef9c3;color:#854d0e;font-weight:700;font-size:13px}
@@ -38,7 +40,6 @@ main{max-width:900px;margin:0 auto;padding:18px}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse}
 th,td{padding:9px;border-bottom:1px solid var(--bd);text-align:right}
 li{margin:6px 18px;line-height:1.7}
-.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:14px 0;line-height:1.7}.chk input{width:auto;margin-top:6px}
 .doc{background:#fff;border:1px solid #cbd5e1;padding:22px;margin-top:10px}
 .dh{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--p);padding-bottom:10px;gap:8px}
 .dr{display:flex;flex-direction:column;gap:2px;color:var(--p);font-size:14px}
@@ -81,6 +82,7 @@ li{margin:6px 18px;line-height:1.7}
  <main id="main"></main>
 </div>
 <div id="printArea" aria-hidden="true"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 'use strict';
@@ -136,7 +138,6 @@ function cmp(rules, cur, subs) {
   }).join('');
   return { ok: ok, n: rules.length, html: li };
 }
-var TL = { 'S1-mid': 'منتصف ف1', 'S1-end': 'نهاية ف1', 'S2-mid': 'منتصف ف2', 'S2-end': 'نهاية ف2' };
 function latest(rows) {
   var cur = {};
   (rows || []).forEach(function (g) {
@@ -164,7 +165,7 @@ function formHTML(f, id, alias, track, cur, subs) {
 }
 function printForm(html) { $('printArea').innerHTML = html; window.print(); }
 
-// ===== المستشار الأكاديمي للطالب (تحليل تفاعلي حسب الرغبة والدرجات والشروط) =====
+// ===== المستشار الأكاديمي للطالب =====
 var MARGIN = 5, TREND_WARN = 5;
 function trendMap(rows) {
   var by = {}; (rows || []).forEach(function (g) { (by[g.subject_id] = by[g.subject_id] || {})[g.term] = Number(g.score); });
@@ -186,15 +187,7 @@ function evalTrack(t, cur, tm) {
   var known = items.filter(function (i) { return i.sc !== null; });
   var met = items.filter(function (i) { return i.st === 'near' || i.st === 'ok'; }).length;
   var allMet = items.every(function (i) { return i.st === 'near' || i.st === 'ok'; });
-  return {
-    t: t,
-    n: items.length,
-    hasRules: true,
-    items: items,
-    met: met,
-    allMet: allMet,
-    avgGap: known.length ? known.reduce(function (a, i) { return a + i.gap; }, 0) / known.length : -999
-  };
+  return { t: t, n: items.length, hasRules: true, items: items, met: met, allMet: allMet, avgGap: known.length ? known.reduce(function (a, i) { return a + i.gap; }, 0) / known.length : -999 };
 }
 function trackFitSummary(e, subs) {
   if (!e.hasRules) return 'لم تُدخل الإدارة شروطاً لهذا المسار بعد';
@@ -214,11 +207,9 @@ function buildAdvice(ctx, prefId) {
   var sorted = ids.slice().sort(function (a, b) { return Number(cur[b].score) - Number(cur[a].score); });
   var nm = function (i) { return esc(subs[i]) + ' (' + esc(cur[i].score) + ')'; };
   h += '<p>💪 <b>أقوى موادك:</b> ' + sorted.slice(0, 2).map(nm).join('، ') + (ids.length > 3 ? '<br>🎯 <b>أحوج موادك للاهتمام:</b> ' + sorted.slice(-2).reverse().map(nm).join('، ') : '') + '</p>';
-
   var ev = ctx.tr.map(function (t) { return evalTrack(t, cur, tm); });
   var rk = ev.filter(function (e) { return e.hasRules; });
   var frac = function (e) { return e.met / e.n; };
-
   if (rk.length) {
     rk.sort(function (a, b) { return (b.allMet - a.allMet) || (frac(b) - frac(a)) || (b.avgGap - a.avgGap); });
     h += '<div class="gh"><b>مقارنة المسارات ذات الشروط المعتمدة</b><span>مرتبة بحسب توافقها مع درجاتك الحالية</span></div><ol>';
@@ -228,16 +219,12 @@ function buildAdvice(ctx, prefId) {
     });
     h += '</ol>';
   }
-
   if (!prefId) {
     return h + '<p class="note">' + (rk.length ? 'اختر مساراً من القائمة أعلاه لعرض خطة التحسين الخاصة به ومقارنته بميولك.' : 'لم تُدخل الإدارة شروط المسارات بعد، لذا لا يمكن مقارنة درجاتك بالمسارات. ستظهر النصائح التفصيلية فور إدخالها.') + '</p>' + advNote();
   }
-
   var pe = ev.filter(function (e) { return e.t.id === prefId; })[0];
   if (!pe) return h + advNote();
-
   h += '<div class="gh"><b>توصية المسار المختار: ' + esc(pe.t.name) + '</b><span>اختيار استكشافي لتوضيح المتطلبات والبدائل</span></div>';
-
   if (!pe.hasRules) {
     h += '<p class="note">لم تُحدد الإدارة حدوداً دنيا لمسار <b>' + esc(pe.t.name) + '</b> بعد، لذلك لا يمكن الجزم باستيفاء شروطه حالياً، لكن يُنصح بالتركيز على رفع المواد الأقل في درجاتك' + (rk.length ? ' ومراجعة المسارات المحددة شروطها أعلاه.' : ' وانتظار اعتماد الشروط من الإدارة.') + '</p>';
   } else {
@@ -245,15 +232,9 @@ function buildAdvice(ctx, prefId) {
     var miss = pe.items.filter(function (i) { return i.st === 'miss'; });
     var near = pe.items.filter(function (i) { return i.st === 'near'; });
     var ok = pe.items.filter(function (i) { return i.st === 'ok'; });
-
-    if (pe.allMet) {
-      h += '<p style="color:var(--a);font-weight:700">✅ درجاتك الحالية تحقق جميع الشروط المحددة لمسار ' + esc(pe.t.name) + '.</p>';
-    } else if (low.length) {
-      h += '<p style="color:var(--wn);font-weight:700">⚠️ لم تستوفِ بعد جميع شروط مسار ' + esc(pe.t.name) + ' — يلزمك تحسين ' + low.length + ' ' + (low.length > 2 ? 'مواد' : 'مادة') + '.</p>';
-    } else {
-      h += '<p style="color:var(--wn);font-weight:700">❔ تنقصك بعض الدرجات المقررة لتقييم جاهزيتك الكاملة لمسار ' + esc(pe.t.name) + '.</p>';
-    }
-
+    if (pe.allMet) h += '<p style="color:var(--a);font-weight:700">✅ درجاتك الحالية تحقق جميع الشروط المحددة لمسار ' + esc(pe.t.name) + '.</p>';
+    else if (low.length) h += '<p style="color:var(--wn);font-weight:700">⚠️ لم تستوفِ بعد جميع شروط مسار ' + esc(pe.t.name) + ' — يلزمك تحسين ' + low.length + ' ' + (low.length > 2 ? 'مواد' : 'مادة') + '.</p>';
+    else h += '<p style="color:var(--wn);font-weight:700">❔ تنقصك بعض الدرجات المقررة لتقييم جاهزيتك الكاملة لمسار ' + esc(pe.t.name) + '.</p>';
     h += '<ul>';
     low.forEach(function (i) { h += '<li>🔺 <b>ارفع ' + esc(subs[i.sid]) + ':</b> درجتك الحالية ' + i.sc + ' والحد المطلوب ' + i.m + ' — يلزمك <b>+' + (i.m - i.sc).toFixed(1) + '</b> درجة.</li>'; });
     miss.forEach(function (i) { h += '<li>❔ <b>' + esc(subs[i.sid]) + ':</b> لا توجد درجة مرصودة بعد ضمن شروط هذا المسار (المطلوب ' + i.m + ').</li>'; });
@@ -265,17 +246,15 @@ function buildAdvice(ctx, prefId) {
     });
     h += '</ul>';
   }
-
   if (rk.length) {
     var best = rk[0];
-    if (best.t.id !== pe.t.id && (best.allMet && !pe.allMet || frac(best) > frac(pe) || (frac(best) === frac(pe) && best.avgGap - pe.avgGap > MARGIN))) {
+    if (best.t.id !== pe.t.id && ((best.allMet && !pe.allMet) || frac(best) > frac(pe) || (frac(best) === frac(pe) && best.avgGap - pe.avgGap > MARGIN))) {
       var strong = best.items.filter(function (i) { return i.st === 'ok' || i.st === 'near'; }).map(function (i) { return esc(subs[i.sid]); }).join('، ');
       h += '<div class="item"><b>💡 بديل أقرب لأدائك الحالي:</b> مسار <b>' + esc(best.t.name) + '</b> يظهر توافقاً أعلى مع درجاتك الحالية (' + trackFitSummary(best, subs) + ')' + (strong ? '، خاصة في: ' + strong : '') + '. يمكنك مناقشة هذا الخيار مع المرشد الأكاديمي.</div>';
     } else if (best.t.id === pe.t.id && pe.allMet) {
       h += '<p>🎯 اختيارك لـ <b>' + esc(pe.t.name) + '</b> منسجم مع تحصيلك الحالي ومع شروط المسار المعتمدة.</p>';
     }
   }
-
   return h + advNote();
 }
 function advNote() {
@@ -430,14 +409,156 @@ async function vCounselor() {
 
 // ===== الإدارة =====
 async function vAdmin() {
-  var q = await Promise.all([sb.from('tracks').select('id,name'), sb.from('subjects').select('id,name'), sb.from('profiles').select('alias,role').order('role')]);
+  var q = await Promise.all([sb.from('tracks').select('id,name'), sb.from('subjects').select('id,name'), sb.from('profiles').select('id,alias,role').order('role')]);
   var tr = q[0].data || [], su = q[1].data || [], us = q[2].data || [];
+  var aliasToId = {};
+  us.forEach(function (u) { if (u.alias) aliasToId[u.alias.trim().toLowerCase()] = u.id; });
+  var subjById = {}, subjByName = {};
+  su.forEach(function (s) {
+    subjById[s.id] = s;
+    subjByName[s.name.trim().toLowerCase()] = s;
+  });
+
   var f1 = '<label for="na">الرمز (حروف إنجليزية وأرقام، مثل s017)</label><input id="na" autocapitalize="none"><label for="np">كلمة السر (8 أحرف فأكثر)</label><input id="np" type="text"><label for="nr">الدور</label><select id="nr"><option value="student">طالب</option><option value="counselor">مرشد</option></select><label for="nc">رمز المرشد (للطالب فقط، اختياري)</label><input id="nc" autocapitalize="none"><button class="btn" id="mk" type="button">إنشاء الحساب</button><p class="msg" id="m1"></p><p class="note">لا تكتب أسماء حقيقية. احتفظ بجدول الرمز والاسم خارج المنصة.</p>';
   var f2 = '<label for="rt">المسار</label><select id="rt">' + opts(tr, 'id', 'name') + '</select><label for="rsb">المادة</label><select id="rsb">' + opts(su, 'id', 'name') + '</select><label for="rm">الحد الأدنى (0-100) من المصدر الرسمي</label><input id="rm" type="number" min="0" max="100" step="0.1"><button class="btn" id="mr" type="button">حفظ الشرط</button><p class="msg" id="m2"></p>';
   var f3 = '<label for="ga">رمز الطالب</label><input id="ga" autocapitalize="none"><label for="gs">المادة</label><select id="gs">' + opts(su, 'id', 'name') + '</select><label for="gt">الفترة</label><select id="gt">' + TERMS.map(function (t) { return '<option>' + t + '</option>'; }).join('') + '</select><label for="gv">الدرجة (0-100)</label><input id="gv" type="number" min="0" max="100" step="0.1"><button class="btn" id="mg" type="button">إضافة الدرجة</button><p class="msg" id="m3"></p><p class="note">الدرجة الجديدة لا تحذف القديمة؛ يبقى التاريخ محفوظاً.</p>';
+  var fImp = '<p class="note">ارفع ملف <b>CSV</b> أو <b>Excel</b> يحتوي على الأعمدة: <code>student_alias</code>، <code>subject</code> (أو <code>subject_id</code>)، <code>term</code> (' + TERMS.join(' / ') + ')، <code>score</code> (0-100).</p>' +
+    '<div class="row2"><button class="btn ghost" id="dlTpl" type="button">تحميل قالب CSV</button><button class="btn ok" id="runImp" type="button" disabled>تأكيد استيراد الصفوف السليمة</button></div>' +
+    '<label for="impFile">اختر ملف الدرجات</label><input type="file" id="impFile" accept=".csv,.xlsx,.xls,text/csv">' +
+    '<p class="msg" id="mImp"></p><div id="impPreview"></div>';
   var ul = '<ul>' + us.map(function (u) { return '<li>' + esc(u.alias) + ' — ' + esc(u.role) + '</li>'; }).join('') + '</ul>';
-  $('main').innerHTML = card('👤 إنشاء حساب', f1) + card('📐 شروط المسارات', f2) + card('📝 إدخال درجة', f3) + card('المستخدمون (' + us.length + ')', ul);
-  async function idOf(a) { var r = await sb.from('profiles').select('id').eq('alias', a.trim().toLowerCase()).maybeSingle(); return r.data ? r.data.id : null; }
+  $('main').innerHTML = card('👤 إنشاء حساب', f1) + card('📐 شروط المسارات', f2) + card('📝 إدخال درجة', f3) + card('📥 استيراد الدرجات من CSV / Excel', fImp) + card('المستخدمون (' + us.length + ')', ul);
+
+  var validBatch = [];
+  function pickCol(row, keys) {
+    var rKeys = Object.keys(row || {});
+    for (var i = 0; i < keys.length; i++) {
+      var target = keys[i].toLowerCase().replace(/[\s_-]+/g, '');
+      for (var j = 0; j < rKeys.length; j++) {
+        if (rKeys[j].toLowerCase().replace(/[\s_-]+/g, '') === target) return row[rKeys[j]];
+      }
+    }
+    return '';
+  }
+  function resolveSubject(val) {
+    var raw = String(val == null ? '' : val).trim();
+    if (!raw) return null;
+    if (/^\d+$/.test(raw) && subjById[Number(raw)]) return subjById[Number(raw)];
+    return subjByName[raw.toLowerCase()] || null;
+  }
+
+  $('dlTpl').onclick = function () {
+    var sampleAlias = (us.find(function (u) { return u.role === 'student'; }) || { alias: 's003' }).alias;
+    var sampleSub = (su[0] && su[0].name) || 'الرياضيات';
+    var csv = '\uFEFFstudent_alias,subject,term,score\n' + sampleAlias + ',' + sampleSub + ',S1-mid,85\n';
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'grades-template.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  $('impFile').onchange = function () {
+    validBatch = [];
+    $('runImp').disabled = true;
+    $('impPreview').innerHTML = '';
+    msg('mImp', '');
+    var file = this.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') return msg('mImp', 'تعذر تحميل مكتبة قراءة الملفات.', 'err');
+    msg('mImp', 'جارٍ فحص الملف…');
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var wb = XLSX.read(ev.target.result, { type: 'array' });
+        var firstSheet = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+        if (!rows.length) return msg('mImp', 'الملف فارغ أو لا يحتوي على صفوف بيانات.', 'err');
+
+        var errs = [];
+        rows.forEach(function (row, idx) {
+          var line = idx + 2;
+          var rawAlias = String(pickCol(row, ['student_alias', 'alias', 'student', 'رمز_الطالب', 'الرمز'])).trim().toLowerCase();
+          var rawSub = pickCol(row, ['subject', 'subject_id', 'subject_name', 'المادة', 'رقم_المادة']);
+          var rawTerm = String(pickCol(row, ['term', 'period', 'الفترة'])).trim();
+          var rawScore = pickCol(row, ['score', 'grade', 'mark', 'الدرجة']);
+
+          var sid = aliasToId[rawAlias];
+          var sub = resolveSubject(rawSub);
+          var termOk = TERMS.indexOf(rawTerm) >= 0;
+          var sc = Number(rawScore);
+          var scoreOk = String(rawScore).trim() !== '' && !Number.isNaN(sc) && sc >= 0 && sc <= 100;
+
+          var rowErrs = [];
+          if (!sid) rowErrs.push('رمز الطالب غير موجود (' + (rawAlias || 'فارغ') + ')');
+          if (!sub) rowErrs.push('المادة غير مطابقة (' + (String(rawSub).trim() || 'فارغة') + ')');
+          if (!termOk) rowErrs.push('فترة غير صحيحة (' + (rawTerm || 'فارغة') + ')');
+          if (!scoreOk) rowErrs.push('درجة غير صالحة (' + (String(rawScore).trim() || 'فارغة') + ')');
+
+          if (rowErrs.length) {
+            errs.push('السطر ' + line + ': ' + rowErrs.join('، '));
+          } else {
+            validBatch.push({
+              student_id: sid,
+              student_alias: rawAlias,
+              subject_id: sub.id,
+              subject_name: sub.name,
+              term: rawTerm,
+              score: sc
+            });
+          }
+        });
+
+        var summary = '<div class="item"><b>نتيجة الفحص:</b> ' + validBatch.length + ' صف صالح للاستيراد، و' + errs.length + ' صف به ملاحظات/أخطاء.</div>';
+        var errHtml = errs.length ? '<div class="item"><b style="color:var(--dg)">تنبيهات وأخطاء (' + errs.length + '):</b><ul>' + errs.slice(0, 20).map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + (errs.length > 20 ? '<li>… وهناك ' + (errs.length - 20) + ' أخطاء إضافية.</li>' : '') + '</ul></div>' : '';
+        var prevRows = validBatch.slice(0, 15).map(function (item) {
+          return '<tr><td>' + esc(item.student_alias) + '</td><td>' + esc(item.subject_name) + '</td><td>' + esc(item.term) + '</td><td><b>' + esc(item.score) + '</b></td></tr>';
+        }).join('');
+        var prevHtml = validBatch.length ? '<div class="tw"><table><tr><th>الطالب</th><th>المادة</th><th>الفترة</th><th>الدرجة</th></tr>' + prevRows + '</table></div>' + (validBatch.length > 15 ? '<p class="note">يعرض الجدول أول 15 صفاً صالحاً من أصل ' + validBatch.length + '.</p>' : '') : '';
+
+        $('impPreview').innerHTML = summary + errHtml + prevHtml;
+        if (validBatch.length) {
+          $('runImp').disabled = false;
+          msg('mImp', 'تم الفحص؛ اضغط "تأكيد استيراد الصفوف السليمة" لحفظ ' + validBatch.length + ' درجة.', 'good');
+        } else {
+          msg('mImp', 'لا توجد صفوف صالحة للاستيراد. راجع الأخطاء أعلاه.', 'err');
+        }
+      } catch (ex) {
+        msg('mImp', 'تعذر قراءة الملف. تأكد من سلامة صيغة CSV أو Excel.', 'err');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  $('runImp').onclick = async function () {
+    if (!validBatch.length) return;
+    $('runImp').disabled = true;
+    msg('mImp', 'جارٍ حفظ الدرجات في قاعدة البيانات…');
+    var payload = validBatch.map(function (x) {
+      return { student_id: x.student_id, subject_id: x.subject_id, term: x.term, score: x.score };
+    });
+    var ins = await sb.from('grades').insert(payload);
+    if (ins.error) {
+      $('runImp').disabled = false;
+      return msg('mImp', 'تعذر حفظ الدفعة في قاعدة البيانات.', 'err');
+    }
+    var notified = {};
+    for (var i = 0; i < validBatch.length; i++) {
+      var item = validBatch[i];
+      if (!notified[item.student_id]) {
+        notified[item.student_id] = true;
+        await notify(item.student_id, 'صدرت درجات جديدة في ملفك (' + item.term + ').');
+      }
+    }
+    var count = validBatch.length;
+    validBatch = [];
+    $('impFile').value = '';
+    $('impPreview').innerHTML = '';
+    msg('mImp', 'تم استيراد ' + count + ' درجة بنجاح وإرسال الإشعارات.', 'good');
+  };
+
+  async function idOf(a) { return aliasToId[a.trim().toLowerCase()] || null; }
   $('mk').onclick = async function () {
     var a = $('na').value.trim().toLowerCase(), p = $('np').value, role = $('nr').value;
     if (!/^[a-z0-9._-]{3,30}$/.test(a)) return msg('m1', 'الرمز: حروف إنجليزية وأرقام فقط.', 'err');
