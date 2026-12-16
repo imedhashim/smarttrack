@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SmartTrack v9</title>
+<title>منصة الإرشاد الأكاديمي الذكي</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--p:#1e3a8a;--s:#2563eb;--a:#047857;--bg:#f8fafc;--text:#1e293b;--bd:#e2e8f0;--mu:#475569;--dg:#b91c1c}
@@ -56,7 +56,7 @@ li{margin:6px 18px;line-height:1.7}
 <body>
 <div id="login">
  <form class="lc" id="lf">
-  <h1>SmartTrack v9</h1><p class="sub">بوابة الإرشاد الأكاديمي</p>
+  <h1>منصة الإرشاد الأكاديمي الذكي</h1><p class="sub">SmartTrack · اختيار المسار الدراسي</p>
   <label for="u">الرمز (اسم المستخدم)</label><input id="u" autocomplete="username" required>
   <label for="p">كلمة السر</label><input id="p" type="password" autocomplete="current-password" required>
   <button class="btn full" type="submit">دخول</button>
@@ -65,7 +65,7 @@ li{margin:6px 18px;line-height:1.7}
  </form>
 </div>
 <div id="app" hidden>
- <header><b>SmartTrack v9 <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
+ <header><b>منصة الإرشاد الأكاديمي <span id="who" style="font-weight:400;margin-right:8px"></span></b><button class="hb" id="out" type="button">خروج</button></header>
  <main id="main"></main>
 </div>
 <div id="printArea" aria-hidden="true"></div>
@@ -79,6 +79,17 @@ var sb = supabase.createClient(SB_URL, SB_KEY), me = null;
 var $ = function (id) { return document.getElementById(id); };
 var ST = { pending: ['قيد مراجعة المرشد', ''], awaiting_signature: ['بانتظار توقيع الطالب ✍️', 'o'], signed: ['موقَّع: بانتظار الاعتماد النهائي', ''], approved: ['معتمد نهائياً ✅', 'g'], rejected: ['أُعيد إليك بملاحظة ⚠️', 'o'] };
 var TERMS = ['S1-mid', 'S1-end', 'S2-mid', 'S2-end'];
+var TN = { 'S1-mid': 'منتصف الفصل الدراسي الأول', 'S1-end': 'نهاية الفصل الدراسي الأول', 'S2-mid': 'منتصف الفصل الدراسي الثاني', 'S2-end': 'نهاية الفصل الدراسي الثاني' };
+function tname(t) { return TN[t] || t; }
+function gradesByTerm(rows, subs) {
+  rows = rows || []; if (!rows.length) return '';
+  var ts = TERMS.filter(function (t) { return rows.some(function (g) { return g.term === t; }); });
+  rows.forEach(function (g) { if (ts.indexOf(g.term) < 0) ts.push(g.term); });
+  return ts.map(function (t) {
+    return '<h4 class="ct" style="font-size:16px;margin-top:14px">📝 درجات ' + esc(tname(t)) + '</h4><div class="tw"><table><tr><th>المادة</th><th>الدرجة</th></tr>' +
+      rows.filter(function (g) { return g.term === t; }).map(function (g) { return '<tr><td>' + esc(subs[g.subject_id]) + '</td><td>' + esc(g.score) + '</td></tr>'; }).join('') + '</table></div>';
+  }).join('');
+}
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function mail(u) { u = u.trim().toLowerCase(); return u.indexOf('@') > 0 ? u : u + '@smarttrack.local'; }
 function msg(id, t, k) { var e = $(id); if (e) { e.textContent = t || ''; e.className = 'msg ' + (k || ''); } }
@@ -160,7 +171,7 @@ async function vStudent() {
   ]);
   var subs = {}; (q[0].data || []).forEach(function (s) { subs[s.id] = s.name; });
   var cur = latest(q[1].data), tr = q[2].data || [], reqs = q[3].data || [], ids = Object.keys(cur);
-  var gh = ids.length ? '<div class="tw"><table><tr><th>المادة</th><th>الفترة</th><th>الدرجة</th></tr>' + ids.map(function (i) { return '<tr><td>' + esc(subs[i]) + '</td><td>' + esc(cur[i].term) + '</td><td>' + esc(cur[i].score) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="note">لم تُدخل الإدارة درجاتك بعد.</p>';
+  var gh = ids.length ? gradesByTerm(q[1].data, subs) : '<p class="note">لم تُدخل الإدارة درجاتك بعد.</p>';
   var th = tr.length ? tr.map(function (t) {
     var c = cmp(t.track_rules || [], cur, subs);
     return '<div class="item"><b>' + esc(t.name) + '</b>' + (c.n ? '<ul>' + c.html + '</ul>' : '<p class="note">لم تحدد الإدارة شروط هذا المسار بعد.</p>') + '</div>';
@@ -219,7 +230,7 @@ async function vCounselor() {
   for (var q of d) { var ff = one(q.signed_forms); if ((q.status === 'signed' || q.status === 'approved') && ff && ff.file_path) scans[q.id] = await scanHTML(ff.file_path); }
   var h = d.length ? d.map(function (x) {
     var tk = x.tracks || {}, rl = tk.track_rules || [], alias = x.profiles && x.profiles.alias, cur = latest(by[x.student_id]), c = cmp(rl, cur, subs), f = one(x.signed_forms), ck = Object.keys(cur);
-    var gl = ck.length ? ck.map(function (i) { return esc(subs[i]) + ': ' + esc(cur[i].score) + ' (' + esc(cur[i].term) + ')'; }).join(' · ') : 'لا توجد درجات مدخلة';
+    var gl = ck.length ? ck.map(function (i) { return esc(subs[i]) + ': ' + esc(cur[i].score) + ' (' + esc(tname(cur[i].term)) + ')'; }).join(' · ') : 'لا توجد درجات مدخلة';
     var prev = d.filter(function (y) { return y.student_id === x.student_id && y.id !== x.id; }).map(function (y) { return esc(y.tracks && y.tracks.name) + ' (' + esc((ST[y.status] || [y.status])[0]) + ')'; }).join('، ');
     var el = c.n ? '<p><b>الأهلية:</b> ' + c.ok + ' من ' + c.n + ' شروط مستوفاة</p><ul>' + c.html + '</ul>' : '<p class="note">لم تحدد الإدارة شروطاً لهذا المسار، فلا يمكن تقييم الأهلية.</p>';
     var unmet = c.n === 0 || c.ok < c.n ? '1' : '0', act = '';
@@ -294,7 +305,7 @@ function wireImport(su) {
     var g = await sb.from('grades_latest').select('subject_id,term,score').eq('student_id', p.data.id), sm = {};
     su.forEach(function (s) { sm[s.id] = s.name; });
     var rows = g.data || [];
-    $('lo').innerHTML = '<p class="note">' + esc(p.data.alias) + (p.data.class_name ? ' — الشعبة ' + esc(p.data.class_name) : '') + '</p>' + (rows.length ? '<div class="tw"><table><tr><th>المادة</th><th>الفترة</th><th>الدرجة</th></tr>' + rows.map(function (x) { return '<tr><td>' + esc(sm[x.subject_id]) + '</td><td>' + esc(x.term) + '</td><td>' + esc(x.score) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="note">لا درجات.</p>');
+    $('lo').innerHTML = '<p class="note">' + esc(p.data.alias) + (p.data.class_name ? ' — الشعبة ' + esc(p.data.class_name) : '') + '</p>' + (rows.length ? gradesByTerm(rows, sm) : '<p class="note">لا درجات.</p>');
   };
   $('ipv').onclick = async function () {
     IMP = null; $('ipo').innerHTML = '';
